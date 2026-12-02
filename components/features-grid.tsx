@@ -14,8 +14,8 @@ const features = [
     color: "text-secondary",
   },
   {
-    title: "AI Narrator",
-    description: "Get a personalized commentary on your year from our AI coach or get roasted.",
+    title: "Coach notes",
+    description: "Personal notes on your year, from your real numbers. Pick coach mode, or get roasted.",
     icon: Brain,
     color: "text-accent",
   },

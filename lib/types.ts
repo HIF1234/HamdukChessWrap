@@ -1,8 +1,21 @@
-export type Platform = "chess.com" | "lichess" | "pgn"
+export type Platform = "chess.com" | "lichess" | "hamduk"
 
 export type TimeControl = "bullet" | "blitz" | "rapid" | "classical"
 
 export type GameResult = "win" | "loss" | "draw"
+
+export type EndMethod =
+  | "checkmate"
+  | "resignation"
+  | "timeout"
+  | "abandoned"
+  | "stalemate"
+  | "repetition"
+  | "agreement"
+  | "insufficient"
+  | "fifty-move"
+  | "timeout-vs-insufficient"
+  | "other"
 
 export interface ChessGame {
   id: string
@@ -24,6 +37,17 @@ export interface ChessGame {
   moveCount?: number // Added move count for game length analysis
   ecoCode?: string // Added ECO code for opening classification
   rated?: boolean // Real "rated" flag from Chess.com/Lichess API
+  // ---- schema v2 ----
+  plies?: number // half-moves, from chess.js (or the platform's own ply count); never from regex
+  durationSec?: number // real wall-clock duration when the platform gives start + end times
+  endMethod?: EndMethod
+  gameUrl?: string // link to the game on its own platform
+  variant?: string // "standard" | "chess960" | "threeCheck" | ...
+  ratingAfter?: number // user's rating after the game, when the platform provides it
+  openingName?: string // platform-provided opening name (Lichess), preferred over the ECO table
+  // The platform's rating pool, e.g. Lichess "blitz" / "ultraBullet" / "correspondence" / "threeCheck",
+  // Chess.com "chess_blitz" / "chess960_daily". Ratings are only comparable within one pool.
+  ratingPool?: string
 }
 
 export interface PlayerStats {
@@ -231,7 +255,7 @@ export interface TacticalStats {
   avgDoubledPawns: number | null
 }
 
-export interface ChessWrapData {
+export interface ChessWrapDataV1Fields {
   player: PlayerStats
   timeControlBreakdown: TimeControlStats[]
   colorStats: ColorStats[]
@@ -252,6 +276,73 @@ export interface ChessWrapData {
     start: Date
     end: Date
   }
+}
+
+export interface ChessWrapDataV2Fields {
+  dailyActivity: DailyActivity[]
+  endings: EndingsBreakdown
+  timeOnBoard: { totalSec: number; measuredGames: number }
+  mainTimeControl: TimeControl | null
+  ratingByTimeControl: TimeControlRatingStats[]
+  openingFamilies: OpeningStats[] // grouped by family: the text before ":" in the opening name
+  topOpeningLine?: string // e.g. "1. e4 c5 2. Nf3 d6 3. d4"
+  gambitStats: GambitStats
+  totalPlies: number
+  coverage: DataCoverage
+  hamduk?: { rank: number | null; profileUrl: string }
+}
+
+export interface DataCoverage {
+  source: "full-season" | "recent-sample"
+  gamesInSample: number
+  seasonTotalGames: number
+  hasPgn: boolean
+  hasRatingHistory: boolean
+  capped?: boolean // hit the fetch cap
+  note?: string
+}
+
+export interface TimeControlRatingStats {
+  timeControl: TimeControl
+  games: number
+  start: number
+  end: number
+  peak: number
+  peakDate: string // ISO date (YYYY-MM-DD)
+  low: number
+  biggestGain: number
+  biggestLoss: number
+}
+
+export interface DailyActivity {
+  date: string // YYYY-MM-DD, player's local time
+  games: number
+  wins: number
+  losses: number
+  draws: number
+}
+
+export interface EndingsBreakdown {
+  wins: Partial<Record<EndMethod, number>>
+  losses: Partial<Record<EndMethod, number>>
+  draws: Partial<Record<EndMethod, number>>
+}
+
+export interface GambitStats {
+  games: number
+  accepted: number
+  declined: number
+  wins: number
+  winRate: number
+}
+
+export interface ChessWrapData extends ChessWrapDataV1Fields, ChessWrapDataV2Fields {
+  // Wraps saved before v2 have no schemaVersion; reviveWrap() upgrades them on load
+  // and sets `upgradedFrom: 1` so the UI can tell their numbers came from the old pipeline.
+  schemaVersion: 2
+  upgradedFrom?: 1
+  year: number
+  generatedAt: string
 }
 
 export interface WrapConfig {

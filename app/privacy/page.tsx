@@ -8,12 +8,12 @@ export default function PrivacyPolicy() {
       </Link>
       <h1 className="text-4xl font-black mb-8 tracking-tighter">Privacy Policy</h1>
       <div className="space-y-6 text-muted-foreground leading-relaxed">
-        <p>Last updated: January 2, 2026</p>
+        <p>Last updated: 2 December 2026</p>
         <section>
           <h2 className="text-xl font-bold text-foreground mb-2">1. Information We Collect</h2>
           <p>
-            We only collect your chess platform username (Chess.com or Lichess) to fetch public game data via their
-            official APIs. We do not require or store your passwords.
+            We only collect your chess platform username (Chess.com, Lichess or Hamduk Chess) to fetch public game
+            data via their official APIs. We do not require or store your passwords.
           </p>
         </section>
         <section>
@@ -23,7 +23,12 @@ export default function PrivacyPolicy() {
             sharing via unique URLs.
           </p>
         </section>
-        <p>For more information, contact us at hamdukchess.vercel.app</p>
+        <p>
+          For more information, contact us at{" "}
+          <a href="mailto:info.chess@hamduk.com.ng" className="text-primary hover:underline">
+            info.chess@hamduk.com.ng
+          </a>
+        </p>
       </div>
     </div>
   )

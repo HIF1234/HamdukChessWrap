@@ -4,7 +4,14 @@ import { motion } from "framer-motion"
 import type { ChessWrapData } from "@/lib/types"
 
 export function OpeningSlide({ data }: { data: ChessWrapData }) {
-  const topOpening = data.topOpenings[0] || { name: "The Sicilian Defense", winRate: 64 }
+  const topOpening = data.topOpenings[0]
+  if (!topOpening) {
+    return (
+      <div className="h-full flex flex-col justify-center p-8 text-center text-muted-foreground">
+        <p>Opening stats need full game records, and we didn't find any this year.</p>
+      </div>
+    )
+  }
 
   return (
     <div className="h-full flex flex-col justify-center p-8 space-y-12 bg-accent/5">

@@ -32,6 +32,8 @@ import { YearCardSlide } from "@/components/slides/year-card-slide"
 import { RatingGrowthCardSlide } from "@/components/slides/rating-growth-card-slide"
 import { PersonalityCardSlide } from "@/components/slides/personality-card-slide"
 import { WRAP_YEAR } from "@/lib/constants"
+import { mainRatingStats } from "@/lib/wrap-selectors"
+import { shareWrap } from "@/lib/share"
 
 interface WrapPreviewProps {
   data: ChessWrapData
@@ -85,6 +87,7 @@ export function WrapPreview({ data, shareId, wrapMode = "simple", onReset }: Wra
     { id: "share", component: ShareSlide, tier: "simple" },
   ]
 
+  const mainRating = mainRatingStats(data)
   const slides = allSlides.filter((s) => mode === "comprehensive" || s.tier === "simple")
 
   useEffect(() => {
@@ -274,10 +277,9 @@ export function WrapPreview({ data, shareId, wrapMode = "simple", onReset }: Wra
             {slides[currentSlide].id === "rating-mastery" && (
               <RatingMasterySlide 
                 timeControlStats={data.timeControlBreakdown}
-                ratingGain={data.ratingProgression.length > 0 ? 
-                  data.ratingProgression[data.ratingProgression.length - 1].rating - data.ratingProgression[0].rating : 0}
-                startRating={data.ratingProgression.length > 0 ? data.ratingProgression[0].rating : 0}
-                endRating={data.ratingProgression.length > 0 ? data.ratingProgression[data.ratingProgression.length - 1].rating : 0}
+                ratingGain={mainRating ? mainRating.end - mainRating.start : 0}
+                startRating={mainRating?.start ?? 0}
+                endRating={mainRating?.end ?? 0}
               />
             )}
             {slides[currentSlide].id === "rating-graph" && (
@@ -290,10 +292,10 @@ export function WrapPreview({ data, shareId, wrapMode = "simple", onReset }: Wra
               <PerformanceHighlightsSlide
                 longestWinStreak={data.player.longestWinStreak || 0}
                 longestLosingStreak={data.player.longestLosingStreak || 0}
-                fastestWin={data.player.fastestWin ? { moves: data.player.fastestWin.moves || 5 } : null}
-                longestGame={data.player.longestGame ? { moves: data.player.longestGame.moves || 60 } : null}
-                shortestGame={data.player.shortestGame ? { moves: data.player.shortestGame.moves || 10 } : null}
-                mostMovesGame={data.highlights.length > 0 ? { moves: data.highlights.find((h) => h.type === "most_moves")?.game?.moveCount || 80 } : null}
+                fastestWin={data.player.fastestWin ?? null}
+                longestGame={data.player.longestGame ?? null}
+                shortestGame={data.player.shortestGame ?? null}
+                mostMovesGame={data.player.longestGame ?? null}
                 mostTimeGame={null}
               />
             )}
@@ -319,7 +321,10 @@ export function WrapPreview({ data, shareId, wrapMode = "simple", onReset }: Wra
 
       {/* Footer Controls */}
       <div className="absolute bottom-8 left-0 right-0 z-20 flex justify-center gap-4">
-        <Button className="rounded-full px-8 bg-white text-black hover:bg-white/90">
+        <Button
+          onClick={() => shareWrap(data, shareId)}
+          className="rounded-full px-8 bg-white text-black hover:bg-white/90"
+        >
           <Share2 className="w-4 h-4 mr-2" />
           Share Your Year
         </Button>

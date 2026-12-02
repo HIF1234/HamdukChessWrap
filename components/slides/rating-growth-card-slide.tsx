@@ -4,19 +4,22 @@ import { motion } from 'framer-motion'
 import { TrendingUp, ArrowUp, Zap } from 'lucide-react'
 import type { ChessWrapData } from '@/lib/types'
 import { WRAP_YEAR } from '@/lib/constants'
+import { mainRatingStats } from '@/lib/wrap-selectors'
 
 interface RatingGrowthCardSlideProps {
   data: ChessWrapData
 }
 
 export function RatingGrowthCardSlide({ data }: RatingGrowthCardSlideProps) {
-  const startRating = data.ratingProgression.length > 0 ? data.ratingProgression[0].rating : 0
-  const endRating = data.ratingProgression.length > 0 ? data.ratingProgression[data.ratingProgression.length - 1].rating : 0
+  // Main time control only, so a switch from bullet to blitz isn't counted as a gain.
+  const main = mainRatingStats(data)
+  const startRating = main?.start ?? 0
+  const endRating = main?.end ?? 0
   const ratingGain = endRating - startRating
   const percentGain = startRating > 0 ? ((ratingGain / startRating) * 100).toFixed(1) : 0
 
-  const highestRating = Math.max(...data.ratingProgression.map(r => r.rating))
-  const lowestRating = Math.min(...data.ratingProgression.map(r => r.rating))
+  const highestRating = main?.peak ?? 0
+  const lowestRating = main?.low ?? 0
 
   const containerVariants = {
     hidden: { opacity: 0 },
