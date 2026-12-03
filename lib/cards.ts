@@ -466,7 +466,9 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
     theme: THEMES.night,
     headline: "That's the short version.",
     detail: hamdukPlayer
-      ? "Your full Hamduk wrap unlocks as you play more. Play your next game."
+      ? data.coverage.source === "recent-sample"
+        ? "Your full Hamduk wrap unlocks as you play more. Play your next game."
+        : "Same time next year? Your next game is one tap away."
       : "Bring your game home: try the Nigerian bots on Hamduk Chess. Free, no sign-up.",
     playUrl: hamdukUrl("/", "outro"),
   })

@@ -1,0 +1,152 @@
+{
+ "version": 1,
+ "profile": {
+  "username": "hamduk_player_1",
+  "country": "NG",
+  "rating": 1235,
+  "games_played": 40,
+  "wins": 20,
+  "losses": 15,
+  "draws": 5,
+  "created_at": "2026-06-01T10:00:00Z"
+ },
+ "year": 2026,
+ "games": [
+  {
+   "id": "00000000-0000-4000-8000-000000000007",
+   "createdAt": "2026-09-10T19:10:00.000Z",
+   "endedAt": "2026-09-10T19:15:20.000Z",
+   "timeControl": "corr-3d",
+   "initialSec": null,
+   "incrementSec": 2,
+   "variant": "standard",
+   "rated": true,
+   "correspondence": true,
+   "result": "black",
+   "endReason": "resignation",
+   "ply": 54,
+   "pgn": "[Event \"?\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"?\"]\n[Black \"?\"]\n[Result \"*\"]\n\n1. d4 d5 2. c4 e6 3. Nh3 Qe7 4. f3 Nc6 5. Nc3 Nf6 6. e4 a6 7. Qd3 Qd8 8. Nd1 Ba3 9. Bg5 a5 10. Be2 Nb4 11. Qxa3 Ng8 12. Rg1 b5 13. Qb3 Ra6 14. Rb1 Qxg5 15. a4 Qe7 16. Qc2 Qd6 17. f4 bxc4 18. Bf3 Qf8 19. Qf2 Bb7 20. g4 Ra8 21. Bg2 dxe4 22. Qe3 Rc8 23. Ng5 h5 24. Rh1 Ba6 25. Nxf7 Bb7 26. Qg1 Bc6 27. b3 Ne7 *",
+   "eco": "D30",
+   "opening": "Queen's Gambit Declined",
+   "white": {
+    "username": "hamduk_player_1",
+    "ratingBefore": 1222,
+    "ratingDelta": -7
+   },
+   "black": {
+    "username": "ngozi_plays",
+    "ratingBefore": 1285,
+    "ratingDelta": 7
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000008",
+   "createdAt": "2026-10-11T19:10:00.000Z",
+   "endedAt": "2026-10-11T19:15:40.000Z",
+   "timeControl": "10+0",
+   "initialSec": 600,
+   "incrementSec": 0,
+   "variant": "standard",
+   "rated": true,
+   "correspondence": false,
+   "result": "white",
+   "endReason": "checkmate",
+   "ply": 33,
+   "pgn": "[Event \"?\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"?\"]\n[Black \"?\"]\n[Result \"*\"]\n\n1. e4 e6 2. d4 d5 3. e5 f5 4. Bc4 h5 5. Bd2 Nc6 6. Nc3 Ke7 7. g4 Rb8 8. b3 g5 9. Ke2 Rh7 10. Qf1 h4 11. Be1 Ke8 12. Qg2 Ra8 13. Ba6 Nge7 14. Kd2 bxa6 15. f3 a5 16. Qh3 Rh5 17. Na4 *",
+   "eco": "C02",
+   "opening": "French Defense: Advance Variation",
+   "white": {
+    "username": "tunde_k",
+    "ratingBefore": 1300,
+    "ratingDelta": 6
+   },
+   "black": {
+    "username": "hamduk_player_1",
+    "ratingBefore": 1222,
+    "ratingDelta": -6
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000009",
+   "createdAt": "2026-10-12T19:10:00.000Z",
+   "endedAt": "2026-10-12T19:16:00.000Z",
+   "timeControl": "3+2",
+   "initialSec": 180,
+   "incrementSec": 2,
+   "variant": "standard",
+   "rated": true,
+   "correspondence": false,
+   "result": "white",
+   "endReason": "flag",
+   "ply": 35,
+   "pgn": "[Event \"?\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"?\"]\n[Black \"?\"]\n[Result \"*\"]\n\n1. e4 c6 2. Bd3 g6 3. Nh3 a5 4. Bb5 b6 5. O-O a4 6. b4 Bg7 7. Kh1 Bxa1 8. c3 Kf8 9. Bc4 Bb2 10. Na3 Bxc3 11. Qxa4 Bf6 12. Qxc6 d6 13. Qc7 Bf5 14. Qb7 e6 15. d3 Bh4 16. Qxb6 Qc8 17. Bd2 f6 18. Nc2 *",
+   "eco": "B10",
+   "opening": "Caro-Kann Defense",
+   "white": {
+    "username": "hamduk_player_1",
+    "ratingBefore": 1216,
+    "ratingDelta": 8
+   },
+   "black": {
+    "username": "kwame_gh",
+    "ratingBefore": 1315,
+    "ratingDelta": -8
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000010",
+   "createdAt": "2026-11-13T19:10:00.000Z",
+   "endedAt": "2026-11-13T19:16:20.000Z",
+   "timeControl": "10+0",
+   "initialSec": 600,
+   "incrementSec": 0,
+   "variant": "standard",
+   "rated": true,
+   "correspondence": false,
+   "result": "draw",
+   "endReason": "stalemate",
+   "ply": 40,
+   "pgn": "[Event \"?\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"?\"]\n[Black \"?\"]\n[Result \"*\"]\n\n1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Qh5 Nfd7 7. Qb5 Qb6 8. f4 e5 9. Nf3 f6 10. a4 Ke7 11. b3 h6 12. Qd5 Qc6 13. Ne2 g6 14. Kd2 Ra7 15. Qg8 Nc5 16. Ng3 Ne6 17. c4 Nd7 18. Ra2 Qc7 19. Qxe6+ Kd8 20. Nd4 Bg7 *",
+   "eco": "B90",
+   "opening": "Sicilian Defense: Najdorf Variation",
+   "white": {
+    "username": "tunde_k",
+    "ratingBefore": 1330,
+    "ratingDelta": -1
+   },
+   "black": {
+    "username": "hamduk_player_1",
+    "ratingBefore": 1224,
+    "ratingDelta": 1
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000011",
+   "createdAt": "2026-11-14T19:10:00.000Z",
+   "endedAt": "2026-11-14T19:16:40.000Z",
+   "timeControl": "3+2",
+   "initialSec": 180,
+   "incrementSec": 2,
+   "variant": "chess960",
+   "rated": true,
+   "correspondence": false,
+   "result": "white",
+   "endReason": "resignation",
+   "ply": 47,
+   "pgn": "[Event \"?\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"?\"]\n[Black \"?\"]\n[Result \"*\"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nge7 5. h4 b6 6. Ba6 Nb4 7. Qa4 Bxa6 8. Rh2 Bb7 9. Nxe5 Bd4 10. Kd1 Bd5 11. d3 Nc8 12. cxd4 Bb7 13. Qa6 Bxe4 14. f3 b5 15. Qa5 Nd5 16. Ng6 f5 17. a3 Rg8 18. Nc3 Nf4 19. Be3 d6 20. Nxe4 Kd7 21. Qxa7 Re8 22. g3 Ne2 23. Rf2 h5 24. a4 *",
+   "eco": null,
+   "opening": null,
+   "white": {
+    "username": "hamduk_player_1",
+    "ratingBefore": 1225,
+    "ratingDelta": 10
+   },
+   "black": {
+    "username": "aisha_9",
+    "ratingBefore": 1345,
+    "ratingDelta": -10
+   }
+  }
+ ],
+ "nextCursor": null
+}
