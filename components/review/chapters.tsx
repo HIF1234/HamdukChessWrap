@@ -388,8 +388,20 @@ function Coach({ data }: { data: ChessWrapData }) {
   const rating = mainRatingStats(data)?.end || data.player.currentRating
   const bot = rating ? nearestBot(rating) : strongestFreeBot()
   const sparring = bot.tier === "plus" ? strongestFreeBot() : bot
+  const note = data.isDemo ? undefined : data.coachNote
   return (
     <>
+      {note && (
+        <figure className="mb-8 rounded-2xl bg-[#9E1B4F] p-5 text-white print:[print-color-adjust:exact]">
+          <p className="font-display text-2xl font-extrabold leading-tight">{note.headline}</p>
+          <ol className="mt-4 list-decimal space-y-2 pl-5">
+            {note.lines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ol>
+          <figcaption className="mt-4 text-sm text-white/85">Coach&apos;s take, written by AI from your numbers.</figcaption>
+        </figure>
+      )}
       <p className="text-lg">
         <span className="font-bold">{persona.name}.</span> {persona.tagline}
       </p>

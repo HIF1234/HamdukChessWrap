@@ -61,6 +61,7 @@ export type Card = Base &
     | { id: "streaks"; winStreak: number; dayStreak: number; headline: string; detail: string }
     | { id: "endings"; headline: string; detail: string; rows: { label: string; count: number }[] }
     | { id: "personality"; name: string; tagline: string; reason: string }
+    | { id: "coach-note"; headline: string; lines: string[] }
     | {
         id: "bot-twin"
         bot: HamdukBot
@@ -436,6 +437,18 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
     tagline: persona.tagline,
     reason: persona.reason,
   })
+
+  // 12b. The AI coach's take, when it arrived (never on the sample wrap)
+  if (data.coachNote && !data.isDemo) {
+    cards.push({
+      id: "coach-note",
+      title: "Coach's take",
+      theme: THEMES.zobo,
+      headline: data.coachNote.headline,
+      lines: data.coachNote.lines.slice(0, 3),
+      footnote: "Written by AI from your numbers",
+    })
+  }
 
   // 13. Hamduk bot twin
   const rating = twinRating(data)

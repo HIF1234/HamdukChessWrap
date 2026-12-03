@@ -38,10 +38,17 @@ export default function PrivacyPolicy() {
         </p>
       </section>
       <section>
-        <h2>3. What happens on your device</h2>
+        <h2>3. What happens on your device, and the AI coach</h2>
         <p>
           The wrap is built in your browser. The game-quality estimates come from the Stockfish chess engine, which also runs on
-          your device. Your games aren&apos;t sent to any AI service.
+          your device.
+        </p>
+        <p>
+          The &quot;Coach&apos;s take&quot; card is written by an AI model (Anthropic&apos;s Claude, through Vercel&apos;s AI
+          Gateway). To write it we send only the season&apos;s summary numbers: games, results, ratings, opening families,
+          habits such as the share of games played at night, and the chess personality. We don&apos;t send any username
+          (yours or your opponents&apos;), the moves of any game, or links. The note is saved with the wrap so the share link
+          shows the same text.
         </p>
       </section>
       <section>

@@ -301,6 +301,8 @@ export interface ChessWrapDataV2Fields {
   /** Standard games per ECO volume (A flank, B semi-open, C open, D closed, E Indian). */
   ecoSpread?: Record<"A" | "B" | "C" | "D" | "E", number>
   timeControlDetails?: TimeControlDetail[]
+  /** AI coach's note (plan §7.5), written from aggregate stats. Missing when the AI was unavailable. */
+  coachNote?: { headline: string; lines: string[]; mode: "coach" | "roast"; model: string }
 }
 
 export interface DataCoverage {

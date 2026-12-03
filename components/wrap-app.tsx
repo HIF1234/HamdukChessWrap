@@ -24,6 +24,7 @@ import { generateChessWrap, withEngineAnalysis } from "@/lib/generate-wrap"
 import { PlatformError, platformLabel, type FetchProgress } from "@/lib/platforms/shared"
 import { isSharingEnabled, saveWrapWithRetry } from "@/lib/wrap-store"
 import { WRAP_YEAR } from "@/lib/constants"
+import { fetchCoachNote } from "@/lib/coach-note"
 
 /** Stockfish runs after the story is on screen; the save waits for it at most this long. */
 const ENGINE_TIMEOUT_MS = 45_000
@@ -115,14 +116,22 @@ export function WrapApp() {
     setShareState(isSharingEnabled() ? "saving" : "unavailable")
     setEngine("running")
 
-    const full = await withTimeout(
+    // The coach's note and Stockfish run side by side, behind the story.
+    const mode = config.narrationMode === "roast" ? "roast" : "coach"
+    const note = fetchCoachNote(generated.data, mode).then((coachNote) => {
+      if (coachNote && myRun === run.current) setWrapData((d) => (d ? { ...d, coachNote } : d))
+      return coachNote
+    })
+    const engined = await withTimeout(
       withEngineAnalysis(generated.data, generated.games).catch(() => generated.data),
       ENGINE_TIMEOUT_MS,
       generated.data,
     )
+    const coachNote = await note
     if (myRun !== run.current) return
+    const full = coachNote ? { ...engined, coachNote } : engined
     setEngine("done")
-    if (full !== generated.data) setWrapData(full)
+    setWrapData(full)
 
     if (!isSharingEnabled()) return
     try {

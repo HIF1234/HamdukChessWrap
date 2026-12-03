@@ -44,6 +44,18 @@ export function StoryPlayer({ data, shareId, shareState, onClose, onOpenReview }
   const pngRef = useRef<File | null>(null)
 
   const card = cards[Math.min(index, cards.length - 1)]
+
+  // Cards can be added while someone is watching (the coach's note, Stockfish results):
+  // stay on the card they're on rather than on its old position.
+  const shownId = useRef(card.id)
+  useEffect(() => {
+    const at = cards.findIndex((c) => c.id === shownId.current)
+    if (at >= 0 && at !== index) setIndex(at)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cards])
+  useEffect(() => {
+    shownId.current = card.id
+  }, [card.id])
   const isLast = index >= cards.length - 1
   // The summary and the outro have buttons to use: don't move on underneath the reader.
   const autoAdvance = !isLast && card.id !== "summary"

@@ -432,6 +432,26 @@ export function CardView({ card, actions }: { card: Card; actions: CardActions }
         </Shell>
       )
 
+    case "coach-note":
+      return (
+        <Shell theme={t} footnote={card.footnote}>
+          <p className="text-lg font-bold" style={{ color: t.accent }}>
+            Coach&apos;s take
+          </p>
+          <Headline className="mt-2">{card.headline}</Headline>
+          <div className="mt-8 space-y-4">
+            {card.lines.map((line, i) => (
+              <Enter key={i} delay={0.2 + i * 0.25} className="flex gap-3 text-lg leading-snug">
+                <span aria-hidden="true" className="font-display font-extrabold" style={{ color: t.accent }}>
+                  {i + 1}
+                </span>
+                <p>{line}</p>
+              </Enter>
+            ))}
+          </div>
+        </Shell>
+      )
+
     case "bot-twin":
       return (
         <Shell theme={t}>
