@@ -7,16 +7,18 @@ import '@fontsource-variable/anybody/wdth.css'
 import './globals.css'
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://wrap.chess.hamduk.com.ng'),
   title: 'Hamduk Chess Wrap - Your Year in Chess',
-  description: 'Your year in chess, wrapped: openings, rating journey, rivals and coach notes from every game you played on Chess.com or Lichess.',
-  generator: 'v0.app',
-  keywords: ['chess', 'chess wrap', 'chess analytics', 'chess.com', 'lichess', 'chess statistics', 'hamduk chess'],
+  description: 'Your year in chess, wrapped: openings, rating journey, rivals and coach notes from every game you played on Chess.com, Lichess or Hamduk Chess.',
+  keywords: ['chess', 'chess wrap', 'chess analytics', 'chess.com', 'lichess', 'chess statistics', 'hamduk chess', 'nigeria chess'],
   authors: [{ name: 'Hamduk Chess' }],
   openGraph: {
     title: 'Hamduk Chess Wrap',
-    description: 'Your year in chess, wrapped',
+    description: 'Your year in chess, wrapped. Free for Chess.com, Lichess and Hamduk Chess players.',
     type: 'website',
+    siteName: 'Hamduk Chess Wrap',
   },
+  twitter: { card: 'summary_large_image' },
   icons: {
     icon: [
       {

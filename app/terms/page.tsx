@@ -1,29 +1,53 @@
-import Link from "next/link"
+import type { Metadata } from "next"
+import { LegalPage, CONTACT } from "@/components/legal-page"
+
+export const metadata: Metadata = { title: "Terms of Service · Hamduk Chess Wrap" }
 
 export default function TermsOfService() {
   return (
-    <div className="min-h-screen bg-background text-foreground p-8 md:p-20 max-w-4xl mx-auto font-sans">
-      <Link href="/" className="text-primary hover:underline mb-8 inline-block">
-        ← Back to Wrap
-      </Link>
-      <h1 className="text-4xl font-black mb-8 tracking-tighter">Terms of Service</h1>
-      <div className="space-y-6 text-muted-foreground leading-relaxed">
-        <p>Last updated: January 2, 2026</p>
-        <section>
-          <h2 className="text-xl font-bold text-foreground mb-2">1. Acceptance of Terms</h2>
-          <p>
-            By using Hamduk Chess Wrap, you agree to these terms. This is a fun, non-commercial service provided as a
-            subsidiary of Hamduk Chess.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-xl font-bold text-foreground mb-2">2. Data Accuracy</h2>
-          <p>
-            Wraps are generated based on public data. We are not responsible for inaccuracies in data provided by
-            third-party chess platforms.
-          </p>
-        </section>
-      </div>
-    </div>
+    <LegalPage title="Terms of Service" updated="3 December 2026">
+      <section>
+        <h2>1. Using the wrap</h2>
+        <p>
+          Hamduk Chess Wrap is a free service from Hamduk Chess. By using it you agree to these terms. You can make a wrap for
+          any public username, but please don&apos;t use wraps to mock, harass or embarrass other players.
+        </p>
+      </section>
+      <section>
+        <h2>2. Where the numbers come from</h2>
+        <p>
+          Wraps are built from public data on Chess.com, Lichess and Hamduk Chess. If a platform&apos;s data is wrong or
+          incomplete, the wrap will be too. Accuracy, blunder and mistake figures are estimates from a sample of games checked
+          by a chess engine on your device, not official ratings of your play.
+        </p>
+      </section>
+      <section>
+        <h2>3. Not affiliated</h2>
+        <p>
+          Hamduk Chess Wrap is not made by, endorsed by or connected to Chess.com or Lichess. Their names are used only to say
+          where the games come from.
+        </p>
+      </section>
+      <section>
+        <h2>4. Sharing</h2>
+        <p>
+          Anyone with a wrap&apos;s link can open it. Only share it with people you&apos;re happy to show. To have a saved wrap
+          deleted, see the <a href="/privacy">Privacy Policy</a>.
+        </p>
+      </section>
+      <section>
+        <h2>5. Changes and availability</h2>
+        <p>
+          We may change or pause the service, and update these terms. The date at the top shows the latest version. The
+          service is provided as is, without guarantees.
+        </p>
+      </section>
+      <section>
+        <h2>6. Contact</h2>
+        <p>
+          <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
+        </p>
+      </section>
+    </LegalPage>
   )
 }

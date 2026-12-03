@@ -4,7 +4,7 @@ import { WRAP_YEAR } from "./constants"
 import { isSharingEnabled } from "./wrap-store"
 
 export function shareUrlFor(shareId: string): string {
-  return `${window.location.origin}/?id=${shareId}`
+  return `${window.location.origin}/w/${shareId}`
 }
 
 /** The link to share: the saved wrap, the public demo, or nothing yet. */

@@ -22,7 +22,7 @@ const YearReview = dynamic(() => import("@/components/review/year-review").then(
 import type { ChessWrapData, WrapConfig } from "@/lib/types"
 import { generateChessWrap, withEngineAnalysis } from "@/lib/generate-wrap"
 import { PlatformError, platformLabel, type FetchProgress } from "@/lib/platforms/shared"
-import { getWrapById, isSharingEnabled, saveWrapWithRetry } from "@/lib/wrap-store"
+import { isSharingEnabled, saveWrapWithRetry } from "@/lib/wrap-store"
 import { WRAP_YEAR } from "@/lib/constants"
 
 /** Stockfish runs after the story is on screen; the save waits for it at most this long. */
@@ -42,39 +42,27 @@ export function WrapApp() {
   const [shareId, setShareId] = useState<string | null>(null)
   const [shareState, setShareState] = useState<ShareState>("unavailable")
   const [error, setError] = useState<string | null>(null)
-  const [loadingShared, setLoadingShared] = useState(false)
   const [engine, setEngine] = useState<EngineState>("idle")
   const run = useRef(0)
   const searchParams = useSearchParams()
 
+  // Old share links (/?id=…) live on at /w/{id}.
+  const legacyId = searchParams.get("id")
   useEffect(() => {
-    const id = searchParams.get("id")
-    if (!id || id === shareId) return
-    setLoadingShared(true)
-    getWrapById(id).then((wrap) => {
-      if (wrap) {
-        setWrapData(wrap.data)
-        setShareId(id)
-        setShareState("ready")
-        setEngine("done")
-        // ?view=review opens the Year in Review directly (with #chapter deep links).
-        setView(searchParams.get("view") === "review" ? "review" : "story")
-      } else {
-        setError("Wrap not found. The link may be invalid or expired.")
-      }
-      setLoadingShared(false)
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams])
+    if (!legacyId) return
+    const review = searchParams.get("view") === "review" ? "/review" : ""
+    window.location.replace(`/w/${encodeURIComponent(legacyId)}${review}${window.location.hash}`)
+  }, [legacyId, searchParams])
 
   // Browser back/forward between the story and the review.
   useEffect(() => {
-    if (!wrapData) return
-    const wantReview = searchParams.get("view") === "review"
-    if (wantReview && view === "story") setView("review")
-    else if (!wantReview && view === "review") setView("story")
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams])
+    const onPop = () => {
+      const wantReview = window.location.pathname.endsWith("/review") || new URLSearchParams(window.location.search).get("view") === "review"
+      setView((v) => (v === "story" && wantReview ? "review" : v === "review" && !wantReview ? "story" : v))
+    }
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
+  }, [])
 
   const reset = () => {
     run.current++
@@ -142,9 +130,9 @@ export function WrapApp() {
       if (myRun !== run.current) return
       setShareId(id)
       setShareState("ready")
-      const url = new URL(window.location.href)
-      url.searchParams.set("id", id)
-      window.history.replaceState({}, "", url)
+      // The address bar now holds the shareable link; a refresh opens the saved wrap.
+      const inReview = window.location.pathname.endsWith("/review") || new URLSearchParams(window.location.search).get("view") === "review"
+      window.history.replaceState({}, "", `/w/${id}${inReview ? "/review" : ""}${window.location.hash}`)
     } catch (saveError) {
       if (myRun !== run.current) return
       console.error("Failed to save wrap:", saveError)
@@ -166,9 +154,7 @@ export function WrapApp() {
         onClose={reset}
         onOpenReview={() => {
           track("review_opened", { demo: false })
-          const url = new URL(window.location.href)
-          url.searchParams.set("view", "review")
-          window.history.pushState({}, "", url)
+          window.history.pushState({}, "", shareId ? `/w/${shareId}/review` : "/?view=review")
           setView("review")
         }}
       />
@@ -182,10 +168,7 @@ export function WrapApp() {
         shareId={shareId}
         engine={engine}
         onBack={() => {
-          const url = new URL(window.location.href)
-          url.searchParams.delete("view")
-          url.hash = ""
-          window.history.pushState({}, "", url)
+          window.history.pushState({}, "", shareId ? `/w/${shareId}` : "/")
           setView("story")
         }}
       />
@@ -197,7 +180,7 @@ export function WrapApp() {
       <div className="container mx-auto px-4 py-12 md:py-24 space-y-24">
         <section className="flex flex-col items-center text-center space-y-8 max-w-4xl mx-auto">
           <LandingHero />
-          <UsernameInput onGenerate={handleGenerateWrap} isLoading={loadingShared} initial={pending} />
+          <UsernameInput onGenerate={handleGenerateWrap} isLoading={Boolean(legacyId)} initial={pending} />
           <Link href="/w/demo" className="text-base font-bold text-primary underline underline-offset-4 hover:no-underline">
             See a sample wrap
           </Link>

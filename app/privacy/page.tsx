@@ -1,35 +1,76 @@
-import Link from "next/link"
+import type { Metadata } from "next"
+import { LegalPage, CONTACT } from "@/components/legal-page"
+
+export const metadata: Metadata = { title: "Privacy Policy · Hamduk Chess Wrap" }
 
 export default function PrivacyPolicy() {
   return (
-    <div className="min-h-screen bg-background text-foreground p-8 md:p-20 max-w-4xl mx-auto font-sans">
-      <Link href="/" className="text-primary hover:underline mb-8 inline-block">
-        ← Back to Wrap
-      </Link>
-      <h1 className="text-4xl font-black mb-8 tracking-tighter">Privacy Policy</h1>
-      <div className="space-y-6 text-muted-foreground leading-relaxed">
-        <p>Last updated: 2 December 2026</p>
-        <section>
-          <h2 className="text-xl font-bold text-foreground mb-2">1. Information We Collect</h2>
-          <p>
-            We only collect your chess platform username (Chess.com, Lichess or Hamduk Chess) to fetch public game
-            data via their official APIs. We do not require or store your passwords.
-          </p>
-        </section>
-        <section>
-          <h2 className="text-xl font-bold text-foreground mb-2">2. How We Use Data</h2>
-          <p>
-            Data is used solely to generate your "Chess Wrap" and is stored in our secure Supabase database to enable
-            sharing via unique URLs.
-          </p>
-        </section>
+    <LegalPage title="Privacy Policy" updated="3 December 2026">
+      <section>
+        <h2>The short version</h2>
         <p>
-          For more information, contact us at{" "}
-          <a href="mailto:info.chess@hamduk.com.ng" className="text-primary hover:underline">
-            info.chess@hamduk.com.ng
-          </a>
+          You type a username; we read that player&apos;s public games and build a wrap. There are no accounts and we never ask
+          for a password. A wrap is saved only so it can be shared, behind a long random link that isn&apos;t listed anywhere.
         </p>
-      </div>
-    </div>
+      </section>
+      <section>
+        <h2>1. What we read</h2>
+        <ul>
+          <li>
+            <strong>Chess.com and Lichess:</strong> the player&apos;s public games for the year, from each site&apos;s public API.
+          </li>
+          <li>
+            <strong>Hamduk Chess:</strong> the player&apos;s public profile (rating, rank, totals) and their finished public
+            games against people for the year. Bot games are never included.
+          </li>
+        </ul>
+        <p>These are games anyone can already see on those sites. We only read what&apos;s needed to build the wrap.</p>
+      </section>
+      <section>
+        <h2>2. What we save</h2>
+        <p>
+          When a wrap is made, we save its results (the numbers, charts and highlights shown in the wrap, plus the username and
+          platform) in our database, Supabase, so the share link works. We don&apos;t save the full games.
+        </p>
+        <p>
+          A saved wrap can only be opened by someone who has its link. Wraps can&apos;t be searched or listed, and share pages
+          ask search engines not to index them.
+        </p>
+      </section>
+      <section>
+        <h2>3. What happens on your device</h2>
+        <p>
+          The wrap is built in your browser. The game-quality estimates come from the Stockfish chess engine, which also runs on
+          your device. Your games aren&apos;t sent to any AI service.
+        </p>
+      </section>
+      <section>
+        <h2>4. Analytics</h2>
+        <p>
+          We use Vercel Web Analytics to count page views and a few anonymous events (for example &quot;wrap made&quot;, &quot;card
+          shared&quot;, &quot;link to Hamduk Chess clicked&quot;). It uses no cookies and doesn&apos;t identify you.
+        </p>
+      </section>
+      <section>
+        <h2>5. Links to Hamduk Chess</h2>
+        <p>
+          Some buttons lead to play.chess.hamduk.com.ng. Those links carry a tag saying they came from the wrap, so we know
+          which buttons help. Hamduk Chess has its own privacy policy.
+        </p>
+      </section>
+      <section>
+        <h2>6. Deleting a wrap</h2>
+        <p>
+          Want a saved wrap removed? Email <a href={`mailto:${CONTACT}`}>{CONTACT}</a> with its link (it looks like
+          wrap.chess.hamduk.com.ng/w/…) and we&apos;ll delete it. Parents and guardians can ask the same for a child&apos;s wrap.
+        </p>
+      </section>
+      <section>
+        <h2>7. Contact</h2>
+        <p>
+          Questions about your data: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+        </p>
+      </section>
+    </LegalPage>
   )
 }
