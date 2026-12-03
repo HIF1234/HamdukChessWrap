@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { ChessWrapData, OpeningStats, TimeControl, TimeControlRatingStats } from "./types"
 import { WRAP_YEAR } from "./constants"
-import { openingFamily } from "./openings"
+import { openingGroup } from "./openings"
 
 /**
  * Supabase save/load for share links. The client is created lazily and only
@@ -105,7 +105,7 @@ function deriveRatingByTimeControl(data: any): TimeControlRatingStats[] {
 function deriveFamilies(topOpenings: OpeningStats[]): OpeningStats[] {
   const map = new Map<string, OpeningStats>()
   for (const o of topOpenings) {
-    const name = openingFamily(o.name)
+    const name = openingGroup(o.name)
     const f = map.get(name) ?? { ...o, name, games: 0, wins: 0, losses: 0, draws: 0, asWhite: 0, asBlack: 0 }
     f.games += o.games
     f.wins += o.wins

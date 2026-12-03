@@ -90,7 +90,10 @@ export interface SummaryModel {
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US")
 const TC_LABEL: Record<TimeControl, string> = { bullet: "Bullet", blitz: "Blitz", rapid: "Rapid", classical: "Classical" }
-const lower = (tc: TimeControl) => TC_LABEL[tc].toLowerCase()
+/** Chess.com has no live classical: its "classical" bucket is Daily (correspondence) chess. */
+function tcLabel(data: ChessWrapData, tc: TimeControl): string {
+  return tc === "classical" && data.player.platform === "chess.com" && !data.isDemo ? "Daily" : TC_LABEL[tc]
+}
 
 function formatDay(isoDate: string): string {
   const [y, m, d] = isoDate.split("-").map(Number)
@@ -139,9 +142,12 @@ export function summaryModel(data: ChessWrapData): SummaryModel {
     { label: "Games", value: fmt(p.totalGames) },
     { label: "Win rate", value: `${Math.round(p.winRate)}%` },
   ]
-  if (main && main.peak > 0) stats.push({ label: `Peak ${lower(main.timeControl)}`, value: fmt(main.peak) })
+  if (main && main.peak > 0) stats.push({ label: `Peak ${tcLabel(data, main.timeControl).toLowerCase()}`, value: fmt(main.peak) })
   else if (p.currentRating > 0) stats.push({ label: "Rating", value: fmt(p.currentRating) })
-  if (hours >= 1 && data.coverage.source === "full-season") stats.push({ label: "Hours played", value: fmt(hours) })
+  const sampleGames = data.timeControlBreakdown.reduce((n, t) => n + t.games, 0)
+  // Same rule as the games card: only when most games had a clock to measure.
+  const hoursMeaningful = data.timeOnBoard.measuredGames >= sampleGames * 0.5
+  if (hours >= 1 && hoursMeaningful && data.coverage.source === "full-season") stats.push({ label: "Hours played", value: fmt(hours) })
   else stats.push({ label: "Best win streak", value: fmt(p.longestWinStreak) })
   if (stats.length < 4) stats.push({ label: "Days at the board", value: fmt(p.activeDays ?? 0) })
 
@@ -152,12 +158,12 @@ export function summaryModel(data: ChessWrapData): SummaryModel {
   const [listTitle, list] =
     openings.length >= 3
       ? ["Top openings", openings.map((o) => o.name)]
-      : ["Top time controls", tcs.map((t) => `${TC_LABEL[t.timeControl]} · ${fmt(t.games)}`)]
+      : ["Top time controls", tcs.map((t) => `${tcLabel(data, t.timeControl)} · ${fmt(t.games)}`)]
   const [secondTitle, second] =
     opponents.length > 0
       ? ["Top rivals", opponents.map((o) => o.name)]
       : listTitle === "Top openings"
-        ? ["Top time controls", tcs.map((t) => `${TC_LABEL[t.timeControl]} · ${fmt(t.games)}`)]
+        ? ["Top time controls", tcs.map((t) => `${tcLabel(data, t.timeControl)} · ${fmt(t.games)}`)]
         : ["", []]
 
   return {
@@ -244,9 +250,9 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       timeControl: top.timeControl,
       share,
       headline: roast
-        ? `${TC_LABEL[top.timeControl]}, ${Math.round(share * 100)}% of the time. Commitment issues? Never heard of them.`
-        : `${TC_LABEL[top.timeControl]} was your sound this year: ${Math.round(share * 100)}% of your games.`,
-      rows: tcs.map((t) => ({ label: TC_LABEL[t.timeControl], share: t.games / sampleGames })),
+        ? `${tcLabel(data, top.timeControl)}, ${Math.round(share * 100)}% of the time. Commitment issues? Never heard of them.`
+        : `${tcLabel(data, top.timeControl)} was your sound this year: ${Math.round(share * 100)}% of your games.`,
+      rows: tcs.map((t) => ({ label: tcLabel(data, t.timeControl), share: t.games / sampleGames })),
       footnote: sampleNote,
     })
   }
@@ -284,7 +290,7 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
   const main = mainRatingStats(data)
   if (main && main.games >= 10 && main.start > 0 && main.end > 0) {
     const delta = main.end - main.start
-    const tc = lower(main.timeControl)
+    const tc = tcLabel(data, main.timeControl).toLowerCase()
     cards.push({
       id: "rating",
       title: "Your rating journey",

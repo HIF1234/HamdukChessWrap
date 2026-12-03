@@ -7,6 +7,15 @@ export function openingFamily(name: string): string {
   return name.split(":")[0].trim()
 }
 
+/**
+ * The family players think of when counting openings: "King's Gambit Accepted"
+ * and "King's Gambit Declined" are both "King's Gambit". (openingFamily keeps
+ * the ECO spelling, which Chess.com URL matching needs.)
+ */
+export function openingGroup(name: string): string {
+  return openingFamily(name).replace(/ (Accepted|Declined|Refused)$/, "")
+}
+
 // Every family name the ECO table knows ("Sicilian Defense", "Queen's Gambit Declined", ...),
 // longest first so the most specific prefix wins when matching a Chess.com slug.
 const KNOWN_FAMILIES = Array.from(new Set(Object.values(ECO_CODES).map(openingFamily))).sort(

@@ -26,7 +26,7 @@ import type {
   TrainingPlan,
 } from "./types"
 import { formatLine, isStandard, runPgnPass } from "./pgn"
-import { gambitKind, isKnownOpening, openingFamily } from "./openings"
+import { gambitKind, isKnownOpening, openingGroup } from "./openings"
 import type { PlayerProfile } from "./platforms/shared"
 
 /**
@@ -906,11 +906,11 @@ export function buildWrapData(
 
   const openingGames = gamesWithOpenings(games)
   const topOpenings = openingStatsBy(openingGames, (g) => g.opening, 10)
-  const openingFamilies = openingStatsBy(openingGames, (g) => openingFamily(g.opening), 15)
+  const openingFamilies = openingStatsBy(openingGames, (g) => openingGroup(g.opening), 15)
   const topFamily = openingFamilies[0]
   const topOpeningLine = topFamily
     ? mostCommonLine(
-        openingGames.filter((g) => openingFamily(g.opening) === topFamily.name),
+        openingGames.filter((g) => openingGroup(g.opening) === topFamily.name),
         pass.openingLines,
       )
     : undefined

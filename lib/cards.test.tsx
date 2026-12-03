@@ -231,3 +231,32 @@ describe("Hamduk bots and links", () => {
     expect(new URL(hamdukUrl("/", "outro")).searchParams.get("utm_content")).toBe("outro")
   })
 })
+
+describe("real-account fixes", () => {
+  it("groups gambit Accepted/Declined into one family", async () => {
+    const { openingGroup } = await import("./openings")
+    expect(openingGroup("King's Gambit Accepted: Fischer Defense")).toBe("King's Gambit")
+    expect(openingGroup("Queen's Gambit Declined")).toBe("Queen's Gambit")
+    expect(openingGroup("Sicilian Defense: Najdorf Variation")).toBe("Sicilian Defense")
+  })
+
+  it("calls Chess.com's correspondence games Daily, not Classical", () => {
+    const games = Array.from({ length: 12 }, (_, i) =>
+      makeGame({ date: new Date(Date.UTC(2026, 0, 1 + i)), black: `o${i}`, timeControl: "classical", ratingPool: "chess_daily" }),
+    )
+    const data = build(games)
+    const sound = buildCards(data).find((c) => c.id === "sound")!
+    expect(sound.id === "sound" && sound.headline).toMatch(/^Daily was your sound/)
+    expect(JSON.stringify(buildCards(data))).not.toMatch(/Classical|classical\./)
+    const lichessData = { ...data, player: { ...data.player, platform: "lichess" as const } }
+    expect(JSON.stringify(buildCards(lichessData))).toMatch(/Classical/)
+  })
+
+  it("hides hours on the summary card when most games had no clock", () => {
+    const games = Array.from({ length: 10 }, (_, i) =>
+      makeGame({ date: new Date(Date.UTC(2026, 0, 1 + i)), black: `o${i}`, durationSec: i < 2 ? 7200 : undefined }),
+    )
+    const s = summaryModel(build(games))
+    expect(s.stats.map((x) => x.label)).not.toContain("Hours played")
+  })
+})
