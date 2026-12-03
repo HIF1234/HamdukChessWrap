@@ -127,3 +127,26 @@
     -webkit-text-fill-color: transparent;
   }
 }
+
+/* Year in Review "Save as PDF" */
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  table,
+  li,
+  figure {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

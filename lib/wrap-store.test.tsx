@@ -4,32 +4,8 @@ import { reviveWrap } from "./wrap-store"
 import { buildWrapData } from "./build-wrap"
 import { parseLichessNdjson } from "./platforms/lichess"
 import { fixture } from "./test-helpers"
-import { WrapPreview } from "@/components/wrap-preview"
-import { IntroSlide } from "@/components/slides/intro-slide"
-import { ProfileSlide } from "@/components/slides/profile-slide"
-import { JourneySlide } from "@/components/slides/journey-slide"
-import { MatchupsSlide } from "@/components/slides/matchups-slide"
-import { StatsSlide } from "@/components/slides/stats-slide"
-import { ActivitySlide } from "@/components/slides/activity-slide"
-import { RivalriesSlide } from "@/components/slides/rivalries-slide"
-import { RatingSlide } from "@/components/slides/rating-slide"
-import { OpeningSlide } from "@/components/slides/opening-slide"
-import { OpeningStyleSlide } from "@/components/slides/opening-style-slide"
-import { PlaystyleSlide } from "@/components/slides/playstyle-slide"
-import { HabitsSlide } from "@/components/slides/habits-slide"
-import { TacticalStatsSlide } from "@/components/slides/tactical-stats-slide"
-import { AchievementsSlide } from "@/components/slides/achievements-slide"
-import { InsightsSlide } from "@/components/slides/insights-slide"
-import { GameQualitySlide } from "@/components/slides/game-quality-slide"
-import { HighlightSlide } from "@/components/slides/highlight-slide"
-import { CoachingSlide } from "@/components/slides/coaching-slide"
-import { ShareSlide } from "@/components/slides/share-slide"
-import { YearCardSlide } from "@/components/slides/year-card-slide"
-import { RatingGrowthCardSlide } from "@/components/slides/rating-growth-card-slide"
-import { PersonalityCardSlide } from "@/components/slides/personality-card-slide"
-import { TimeControlsSlide } from "@/components/slides/time-controls-slide"
-import { RatingMasterySlide } from "@/components/slides/rating-mastery-slide"
-import { RatingGraphSlide } from "@/components/slides/rating-graph-slide"
+import { StoryPlayer } from "@/components/wrap/story-player"
+import { YearReview } from "@/components/review/year-review"
 import type { ChessWrapData } from "./types"
 
 const V2_ONLY_FIELDS = [
@@ -67,40 +43,12 @@ function v1SavedRow(): any {
   return JSON.parse(JSON.stringify(built))
 }
 
-const SLIDES_TAKING_DATA = [
-  IntroSlide,
-  ProfileSlide,
-  JourneySlide,
-  MatchupsSlide,
-  StatsSlide,
-  ActivitySlide,
-  RivalriesSlide,
-  RatingSlide,
-  OpeningSlide,
-  OpeningStyleSlide,
-  PlaystyleSlide,
-  HabitsSlide,
-  TacticalStatsSlide,
-  AchievementsSlide,
-  InsightsSlide,
-  GameQualitySlide,
-  HighlightSlide,
-  CoachingSlide,
-  ShareSlide,
-  YearCardSlide,
-  RatingGrowthCardSlide,
-  PersonalityCardSlide,
-] as React.ComponentType<any>[]
-
+/** Both views of a wrap must render from any saved shape, with no NaN or undefined. */
 function renderAllSlides(data: ChessWrapData) {
-  for (const Slide of SLIDES_TAKING_DATA) {
-    const html = renderToString(<Slide data={data} shareId="abc" />)
-    expect(html, Slide.name).not.toMatch(/NaN|undefined|Infinity/)
-  }
-  renderToString(<TimeControlsSlide timeControlStats={data.timeControlBreakdown} />)
-  renderToString(<RatingMasterySlide timeControlStats={data.timeControlBreakdown} ratingGain={0} startRating={0} endRating={0} />)
-  renderToString(<RatingGraphSlide ratingProgression={data.ratingProgression} />)
-  renderToString(<WrapPreview data={data} shareId="abc" wrapMode="comprehensive" onReset={() => {}} />)
+  const story = renderToString(<StoryPlayer data={data} shareId="abc" shareState="ready" onClose={() => {}} onOpenReview={() => {}} />)
+  const review = renderToString(<YearReview data={data} shareId="abc" onBack={() => {}} />)
+  for (const html of [story, review]) expect(html).not.toMatch(/NaN|undefined|Infinity|Unknown Opening/)
+  expect(review).toContain('id="openings"')
 }
 
 describe("reviveWrap", () => {
@@ -121,11 +69,11 @@ describe("reviveWrap", () => {
     for (const h of revived.highlights) expect(h.game.gameUrl).toBe(`https://lichess.org/${h.game.id}`)
   })
 
-  it("an old saved wrap still renders every slide", () => {
+  it("an old saved wrap still renders the Wrap and the Year in Review", () => {
     renderAllSlides(reviveWrap(v1SavedRow()))
   })
 
-  it("a new v2 wrap round-trips through JSON and renders every slide", () => {
+  it("a new v2 wrap round-trips through JSON and renders both views", () => {
     const games = parseLichessNdjson(fixture("lichess-2026.ndjson"), "thibault")
     const built = buildWrapData(games, {
       username: "thibault",

@@ -22,6 +22,7 @@ import type {
   TacticalStats,
   TimeControl,
   TimeControlRatingStats,
+  TimeControlDetail,
   TimeControlStats,
   TrainingPlan,
 } from "./types"
@@ -915,6 +916,10 @@ export function buildWrapData(
       )
     : undefined
   const gambitStats = calculateGambitStats(games)
+  const openingsByColor = {
+    white: openingStatsBy(openingGames.filter((g) => g.userColor === "white"), (g) => openingGroup(g.opening), 10),
+    black: openingStatsBy(openingGames.filter((g) => g.userColor === "black"), (g) => openingGroup(g.opening), 10),
+  }
 
   const timeOnBoard = games.reduce(
     (acc, g) => (g.durationSec ? { totalSec: acc.totalSec + g.durationSec, measuredGames: acc.measuredGames + 1 } : acc),
@@ -957,5 +962,39 @@ export function buildWrapData(
     coverage: ctx.coverage,
     hamduk: ctx.hamduk,
     topOpponents: calculateTopOpponents(games),
+    openingsByColor,
+    ecoSpread: calculateEcoSpread(openingGames),
+    timeControlDetails: calculateTimeControlDetails(games),
   }
+}
+
+export function calculateEcoSpread(games: ChessGame[]): Record<"A" | "B" | "C" | "D" | "E", number> {
+  const spread = { A: 0, B: 0, C: 0, D: 0, E: 0 }
+  for (const g of games) {
+    const v = g.ecoCode?.[0]?.toUpperCase()
+    if (v === "A" || v === "B" || v === "C" || v === "D" || v === "E") spread[v]++
+  }
+  return spread
+}
+
+export function calculateTimeControlDetails(games: ChessGame[]): TimeControlDetail[] {
+  const by = new Map<TimeControl, { plies: number; lengthGames: number; totalSec: number; measuredGames: number }>()
+  for (const g of games) {
+    const d = by.get(g.timeControl) ?? { plies: 0, lengthGames: 0, totalSec: 0, measuredGames: 0 }
+    if (g.plies) {
+      d.plies += g.plies
+      d.lengthGames++
+    }
+    if (g.durationSec) {
+      d.totalSec += g.durationSec
+      d.measuredGames++
+    }
+    by.set(g.timeControl, d)
+  }
+  return [...by.entries()].map(([timeControl, d]) => ({
+    timeControl,
+    avgMoves: d.lengthGames ? Math.round(d.plies / d.lengthGames / 2) : null,
+    totalSec: d.totalSec,
+    measuredGames: d.measuredGames,
+  }))
 }

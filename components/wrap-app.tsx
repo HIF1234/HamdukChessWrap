@@ -7,11 +7,18 @@ import { toast } from "sonner"
 import { LandingHero } from "@/components/landing-hero"
 import { UsernameInput } from "@/components/username-input"
 import { FeaturesGrid } from "@/components/features-grid"
-import { WrapPreview } from "@/components/wrap-preview"
+import dynamic from "next/dynamic"
 import { StoryPlayer, type ShareState } from "@/components/wrap/story-player"
 import { GenerationScreen } from "@/components/loading/generation-screen"
 import { HamdukPromo } from "@/components/landing/hamduk-promo"
 import { track } from "@/lib/analytics"
+import type { EngineState } from "@/lib/review"
+
+// The Year in Review (and recharts) only loads when someone opens it.
+const YearReview = dynamic(() => import("@/components/review/year-review").then((m) => m.YearReview), {
+  ssr: false,
+  loading: () => <div className="min-h-screen bg-[#FFFDF5]" aria-busy="true" />,
+})
 import type { ChessWrapData, WrapConfig } from "@/lib/types"
 import { generateChessWrap, withEngineAnalysis } from "@/lib/generate-wrap"
 import { PlatformError, platformLabel, type FetchProgress } from "@/lib/platforms/shared"
@@ -36,6 +43,7 @@ export function WrapApp() {
   const [shareState, setShareState] = useState<ShareState>("unavailable")
   const [error, setError] = useState<string | null>(null)
   const [loadingShared, setLoadingShared] = useState(false)
+  const [engine, setEngine] = useState<EngineState>("idle")
   const run = useRef(0)
   const searchParams = useSearchParams()
 
@@ -48,12 +56,23 @@ export function WrapApp() {
         setWrapData(wrap.data)
         setShareId(id)
         setShareState("ready")
-        setView("story")
+        setEngine("done")
+        // ?view=review opens the Year in Review directly (with #chapter deep links).
+        setView(searchParams.get("view") === "review" ? "review" : "story")
       } else {
         setError("Wrap not found. The link may be invalid or expired.")
       }
       setLoadingShared(false)
     })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams])
+
+  // Browser back/forward between the story and the review.
+  useEffect(() => {
+    if (!wrapData) return
+    const wantReview = searchParams.get("view") === "review"
+    if (wantReview && view === "story") setView("review")
+    else if (!wantReview && view === "review") setView("story")
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
 
@@ -106,6 +125,7 @@ export function WrapApp() {
     setWrapData(generated.data)
     setView("story")
     setShareState(isSharingEnabled() ? "saving" : "unavailable")
+    setEngine("running")
 
     const full = await withTimeout(
       withEngineAnalysis(generated.data, generated.games).catch(() => generated.data),
@@ -113,6 +133,7 @@ export function WrapApp() {
       generated.data,
     )
     if (myRun !== run.current) return
+    setEngine("done")
     if (full !== generated.data) setWrapData(full)
 
     if (!isSharingEnabled()) return
@@ -121,7 +142,9 @@ export function WrapApp() {
       if (myRun !== run.current) return
       setShareId(id)
       setShareState("ready")
-      window.history.pushState({}, "", `?id=${id}`)
+      const url = new URL(window.location.href)
+      url.searchParams.set("id", id)
+      window.history.replaceState({}, "", url)
     } catch (saveError) {
       if (myRun !== run.current) return
       console.error("Failed to save wrap:", saveError)
@@ -143,6 +166,9 @@ export function WrapApp() {
         onClose={reset}
         onOpenReview={() => {
           track("review_opened", { demo: false })
+          const url = new URL(window.location.href)
+          url.searchParams.set("view", "review")
+          window.history.pushState({}, "", url)
           setView("review")
         }}
       />
@@ -150,7 +176,20 @@ export function WrapApp() {
   }
 
   if (view === "review" && wrapData) {
-    return <WrapPreview data={wrapData} shareId={shareId} wrapMode="comprehensive" onReset={() => setView("story")} />
+    return (
+      <YearReview
+        data={wrapData}
+        shareId={shareId}
+        engine={engine}
+        onBack={() => {
+          const url = new URL(window.location.href)
+          url.searchParams.delete("view")
+          url.hash = ""
+          window.history.pushState({}, "", url)
+          setView("story")
+        }}
+      />
+    )
   }
 
   return (

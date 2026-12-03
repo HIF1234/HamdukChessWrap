@@ -20,17 +20,17 @@ function rng(seed: number) {
   }
 }
 
-const OPENINGS: { name: string; moves: string[]; weight: number; as: "white" | "black" | "any" }[] = [
-  { name: "Sicilian Defense: Najdorf Variation", moves: ["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "a6"], weight: 18, as: "black" },
-  { name: "Sicilian Defense: Open", moves: ["e4", "c5", "Nf3", "d6", "d4", "cxd4"], weight: 14, as: "black" },
-  { name: "Italian Game: Giuoco Piano", moves: ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "c3"], weight: 14, as: "white" },
-  { name: "Queen's Gambit Declined", moves: ["d4", "d5", "c4", "e6", "Nc3", "Nf6"], weight: 9, as: "any" },
-  { name: "King's Gambit Accepted", moves: ["e4", "e5", "f4", "exf4", "Nf3"], weight: 6, as: "white" },
-  { name: "French Defense: Advance Variation", moves: ["e4", "e6", "d4", "d5", "e5", "c5"], weight: 7, as: "any" },
-  { name: "Caro-Kann Defense: Classical Variation", moves: ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Bf5"], weight: 6, as: "any" },
-  { name: "London System", moves: ["d4", "d5", "Bf4", "Nf6", "e3", "e6", "Nf3"], weight: 8, as: "white" },
-  { name: "Scandinavian Defense: Main Line", moves: ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qa5"], weight: 5, as: "any" },
-  { name: "English Opening: Symmetrical Variation", moves: ["c4", "c5", "Nc3", "Nc6", "g3"], weight: 4, as: "any" },
+const OPENINGS: { name: string; eco: string; moves: string[]; weight: number; as: "white" | "black" | "any" }[] = [
+  { name: "Sicilian Defense: Najdorf Variation", eco: "B90", moves: ["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "a6"], weight: 18, as: "black" },
+  { name: "Sicilian Defense: Open", eco: "B54", moves: ["e4", "c5", "Nf3", "d6", "d4", "cxd4"], weight: 14, as: "black" },
+  { name: "Italian Game: Giuoco Piano", eco: "C53", moves: ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "c3"], weight: 14, as: "white" },
+  { name: "Queen's Gambit Declined", eco: "D37", moves: ["d4", "d5", "c4", "e6", "Nc3", "Nf6"], weight: 9, as: "any" },
+  { name: "King's Gambit Accepted", eco: "C33", moves: ["e4", "e5", "f4", "exf4", "Nf3"], weight: 6, as: "white" },
+  { name: "French Defense: Advance Variation", eco: "C02", moves: ["e4", "e6", "d4", "d5", "e5", "c5"], weight: 7, as: "any" },
+  { name: "Caro-Kann Defense: Classical Variation", eco: "B18", moves: ["e4", "c6", "d4", "d5", "Nc3", "dxe4", "Nxe4", "Bf5"], weight: 6, as: "any" },
+  { name: "London System", eco: "D02", moves: ["d4", "d5", "Bf4", "Nf6", "e3", "e6", "Nf3"], weight: 8, as: "white" },
+  { name: "Scandinavian Defense: Main Line", eco: "B01", moves: ["e4", "d5", "exd5", "Qxd5", "Nc3", "Qa5"], weight: 5, as: "any" },
+  { name: "English Opening: Symmetrical Variation", eco: "A30", moves: ["c4", "c5", "Nc3", "Nc6", "g3"], weight: 4, as: "any" },
 ]
 
 const OPPONENTS = [
@@ -131,6 +131,7 @@ export function generateDemoGames(seed = 2026): ChessGame[] {
         moves: "",
         opening: opening.name,
         openingName: opening.name,
+        ecoCode: opening.eco,
         termination: endMethod,
         endMethod,
         pgn,

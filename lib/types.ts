@@ -296,6 +296,11 @@ export interface ChessWrapDataV2Fields {
   topOpponents?: { name: string; games: number; wins: number; losses: number; draws: number }[]
   /** Built-in sample wrap: no links, never saved. */
   isDemo?: boolean
+  /** Year in Review (Phase 3). Missing on wraps built before it. */
+  openingsByColor?: { white: OpeningStats[]; black: OpeningStats[] }
+  /** Standard games per ECO volume (A flank, B semi-open, C open, D closed, E Indian). */
+  ecoSpread?: Record<"A" | "B" | "C" | "D" | "E", number>
+  timeControlDetails?: TimeControlDetail[]
 }
 
 export interface DataCoverage {
@@ -318,6 +323,15 @@ export interface TimeControlRatingStats {
   low: number
   biggestGain: number
   biggestLoss: number
+}
+
+export interface TimeControlDetail {
+  timeControl: TimeControl
+  /** Average moves (plies / 2) over games with a known length */
+  avgMoves: number | null
+  /** Real clock time, summed over games with a measured duration */
+  totalSec: number
+  measuredGames: number
 }
 
 export interface DailyActivity {
