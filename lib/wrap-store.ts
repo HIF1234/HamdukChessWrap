@@ -36,14 +36,15 @@ export class SharingDisabledError extends Error {
 export async function saveWrap(username: string, platform: string, mode: string, data: ChessWrapData): Promise<string> {
   const supabase = await getClient()
   if (!supabase) throw new SharingDisabledError()
-  const { data: row, error } = await supabase
-    .from("chess_wraps")
-    .insert([{ username, platform, narration_mode: mode, data }])
-    .select("id")
-    .single()
+  // The id is made here, not read back: the table has no public SELECT, so
+  // nobody can list wraps. The id itself (an unguessable uuid) is the share link.
+  const id = crypto.randomUUID()
+  const { error } = await supabase.from("chess_wraps").insert([{ id, username, platform, narration_mode: mode, data }])
   if (error) throw error
-  return row.id as string
+  return id
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Retries a few times with backoff; the wrap is already on screen, so this never blocks it. */
 export async function saveWrapWithRetry(
@@ -67,9 +68,12 @@ export async function saveWrapWithRetry(
 }
 
 export async function getWrapById(id: string): Promise<{ data: ChessWrapData; narrationMode: string } | null> {
+  if (!UUID.test(id)) return null
   const supabase = await getClient()
   if (!supabase) return null
-  const { data, error } = await supabase.from("chess_wraps").select("*").eq("id", id).single()
+  // get_chess_wrap returns one wrap by id (see supabase/migrations).
+  const { data: rows, error } = await supabase.rpc("get_chess_wrap", { wrap_id: id })
+  const data = Array.isArray(rows) ? rows[0] : rows
   if (error || !data) return null
   return { data: reviveWrap(data.data), narrationMode: data.narration_mode }
 }
