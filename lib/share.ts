@@ -23,7 +23,10 @@ function shareText(data: ChessWrapData): string {
  * Web Share where the device supports it (with the summary image when it can
  * share files), otherwise copy the link.
  */
-export async function shareWrap(data: ChessWrapData, shareId: string | null, image?: File): Promise<void> {
+export type ShareMethod = "web-share-image" | "web-share-link" | "copy-link"
+
+/** Returns how the wrap was shared, or null if it wasn't (cancelled, or no link yet). */
+export async function shareWrap(data: ChessWrapData, shareId: string | null, image?: File): Promise<ShareMethod | null> {
   const url = shareLinkOf(data, shareId)
   if (!url && !image) {
     toast(
@@ -31,7 +34,7 @@ export async function shareWrap(data: ChessWrapData, shareId: string | null, ima
         ? "Your share link is still being saved. Try again in a few seconds."
         : "Sharing links aren't available here yet. Download your card instead.",
     )
-    return
+    return null
   }
 
   const text = url ? `${shareText(data)} ${url}` : shareText(data)
@@ -40,25 +43,27 @@ export async function shareWrap(data: ChessWrapData, shareId: string | null, ima
       if (image && navigator.canShare?.({ files: [image] })) {
         // Some Android apps drop `url` when files are attached, so the link travels in the text.
         await navigator.share({ files: [image], text, title: `Chess Wrap ${WRAP_YEAR}` })
-        return
+        return "web-share-image"
       }
       if (url) {
         await navigator.share({ title: `${data.player.username}'s Chess Wrap ${WRAP_YEAR}`, text: shareText(data), url })
-        return
+        return "web-share-link"
       }
     } catch (error) {
-      if ((error as DOMException)?.name === "AbortError") return // user closed the sheet
+      if ((error as DOMException)?.name === "AbortError") return null // user closed the sheet
     }
   }
 
   if (!url) {
     toast("Your share link is still being saved. Download your card in the meantime.")
-    return
+    return null
   }
   try {
     await navigator.clipboard.writeText(url)
     toast.success("Link copied", { description: "Paste it anywhere to share your wrap." })
+    return "copy-link"
   } catch {
     toast(url, { description: "Copy this link to share your wrap." })
+    return null
   }
 }

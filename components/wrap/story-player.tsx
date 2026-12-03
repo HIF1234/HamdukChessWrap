@@ -8,6 +8,7 @@ import type { ChessWrapData } from "@/lib/types"
 import { buildCards, summaryModel } from "@/lib/cards"
 import { renderSummaryPng, summaryFileName, downloadBlob } from "@/lib/summary-image"
 import { shareWrap } from "@/lib/share"
+import { track, hamdukPlacement } from "@/lib/analytics"
 import { CardView, type CardActions } from "./card-views"
 
 const CARD_MS = 6500
@@ -77,6 +78,11 @@ export function StoryPlayer({ data, shareId, shareState, onClose, onOpenReview }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [running, duration, go, index])
+
+  const demo = Boolean(data.isDemo)
+  useEffect(() => {
+    track("wrap_card_viewed", { card: card.id, demo })
+  }, [card.id, demo])
 
   // Keyboard
   useEffect(() => {
@@ -148,6 +154,7 @@ export function StoryPlayer({ data, shareId, shareState, onClose, onOpenReview }
       try {
         const file = await summaryFile()
         downloadBlob(file, file.name)
+        track("summary_downloaded", { demo })
       } catch (error) {
         console.error(error)
         toast.error("Couldn't make the image. Try a screenshot instead.")
@@ -157,7 +164,8 @@ export function StoryPlayer({ data, shareId, shareState, onClose, onOpenReview }
     },
     onShare: async () => {
       const file = await summaryFile().catch(() => undefined)
-      await shareWrap(data, shareId, file)
+      const method = await shareWrap(data, shareId, file)
+      if (method) track("wrap_shared", { method, demo })
     },
     onReplay: () => {
       setIndex(0)
@@ -185,6 +193,11 @@ export function StoryPlayer({ data, shareId, shareState, onClose, onOpenReview }
         onPointerCancel={onPointerCancel}
         onPointerLeave={onPointerCancel}
         onContextMenu={(e) => e.preventDefault()}
+        onClickCapture={(e) => {
+          const link = (e.target as HTMLElement).closest("a")
+          const placement = link && hamdukPlacement(link.href)
+          if (placement) track("hamduk_cta_clicked", { placement })
+        }}
       >
         <p className="sr-only" aria-live="polite">
           Card {index + 1} of {cards.length}: {card.title}

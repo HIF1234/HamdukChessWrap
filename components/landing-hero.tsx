@@ -15,7 +15,7 @@ export function LandingHero() {
 
       <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
         Discover your most played openings and your biggest rating gains, then get coached (or roasted) on your year.
-        Works with Chess.com and Lichess.
+        Works with Chess.com, Lichess and Hamduk Chess.
       </p>
 
       <div className="flex flex-wrap justify-center gap-8 pt-4">

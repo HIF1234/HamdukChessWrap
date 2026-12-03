@@ -4,6 +4,7 @@ import { buildWrapData, type BuildContext } from "./build-wrap"
 import { estimateGameQuality } from "./game-quality"
 import { fetchChessComSeason } from "./platforms/chesscom"
 import { fetchLichessSeason } from "./platforms/lichess"
+import { fetchHamdukSeason, normalizeHamdukUsername } from "./platforms/hamduk"
 import { PlatformError, type PlatformFetchResult, type ProgressFn } from "./platforms/shared"
 
 export { PlatformError } from "./platforms/shared"
@@ -22,9 +23,10 @@ export async function fetchSeason(config: WrapConfig, onProgress?: ProgressFn): 
       return fetchChessComSeason(config.username, year, onProgress)
     case "lichess":
       return fetchLichessSeason(config.username, year, onProgress)
+    case "hamduk":
+      return fetchHamdukSeason(config.username, year, onProgress)
     default:
-      // Hamduk Chess goes through a server route (no CORS on its API). Phase 4.
-      throw new PlatformError("unavailable", "Hamduk Chess wraps are coming soon.")
+      throw new PlatformError("unavailable", "Unknown platform.")
   }
 }
 
@@ -37,14 +39,17 @@ export async function generateChessWrap(
 
   const total = fetched.games.length
   onProgress?.({ stage: "building", gamesSoFar: 0, total })
+  // Hamduk usernames are stored lowercase: show the account's real name, not what was typed.
+  const username = (config.platform === "hamduk" && normalizeHamdukUsername(config.username)) || config.username
   const ctx: BuildContext = {
-    username: config.username,
+    username,
     platform: config.platform,
     year,
     narrationMode: config.narrationMode ?? "coach",
     profile: fetched.profile,
     coverage: fetched.coverage,
     hamduk: fetched.hamduk,
+    totals: fetched.totals,
   }
   const data = await buildOffMainThread(fetched.games, ctx, (done) =>
     onProgress?.({ stage: "building", gamesSoFar: done, total }),

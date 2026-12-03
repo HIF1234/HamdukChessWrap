@@ -136,7 +136,10 @@ export function SummaryCardFace({ summary, compact }: { summary: SummaryModel; c
         <span className="font-normal">{summary.platformLabel}</span>
       </div>
       <div>
-        <p className="font-display text-4xl font-extrabold leading-none break-words" style={{ fontStretch: "115%" }}>
+        <p
+          className="font-display font-extrabold leading-none [overflow-wrap:anywhere]"
+          style={{ fontStretch: "115%", fontSize: `min(2.25rem, ${(90 / Math.max(summary.username.length, 1)).toFixed(1)}cqw)` }}
+        >
           {summary.username}
         </p>
         <p className="mt-1 text-base font-bold">{summary.personality}</p>
@@ -346,7 +349,10 @@ export function CardView({ card, actions }: { card: Card; actions: CardActions }
       return (
         <Shell theme={t} className="justify-center" footnote={card.footnote}>
           <p className="text-lg font-bold" style={{ color: t.accent }}>Your rival</p>
-          <p className="font-display break-words text-5xl font-extrabold leading-none" style={{ fontStretch: "110%" }}>
+          <p
+            className="font-display font-extrabold leading-none [overflow-wrap:anywhere]"
+            style={{ fontStretch: "110%", fontSize: `min(3rem, ${(190 / Math.max(card.name.length, 1)).toFixed(1)}cqw)` }}
+          >
             {card.name}
           </p>
           <p className="font-display mt-6 font-extrabold leading-none" style={{ fontStretch: "120%", color: t.accent, fontSize: fitSize(card.record, 3.75) }}>

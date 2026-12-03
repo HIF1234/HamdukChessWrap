@@ -1,14 +1,14 @@
 import type { ChessGame, EndMethod, GameResult, TimeControl } from "../types"
 import { UNKNOWN_OPENING } from "../openings"
-import { type PlatformFetchResult, inSeason, plausibleDuration, sortAscending } from "./shared"
+import { type PlatformFetchResult, type ProgressFn, PlatformError, inSeason, plausibleDuration, sortAscending } from "./shared"
 
 /**
  * Hamduk Chess "starter wrap" (plan §4.2): built from the public profile endpoint
  * GET https://play.chess.hamduk.com.ng/api/app/v1/profile/{username}
  * which returns lifetime totals plus the last 20 games (no PGN, no per-game rating).
  *
- * The endpoint has no CORS headers, so it must be called from a server route
- * (app/api/hamduk/[username], Phase 4). This module only normalises the response.
+ * The endpoint has no CORS headers, so the browser calls our own server route
+ * (app/api/hamduk/[username]), which proxies and caches it.
  */
 
 export const HAMDUK_PLAY_BASE = "https://play.chess.hamduk.com.ng"
@@ -142,4 +142,41 @@ export function normalizeHamdukProfile(body: HamdukProfileResponse, year: number
     },
     hamduk: { rank: body.rank, profileUrl: `${HAMDUK_PLAY_BASE}/profile/${p.username}` },
   }
+}
+
+/** Usernames are stored lowercase on the play platform; the profile lookup is case-sensitive. */
+export function normalizeHamdukUsername(input: string): string | null {
+  const u = input.trim().replace(/^@/, "").toLowerCase()
+  return HAMDUK_USERNAME_RE.test(u) ? u : null
+}
+
+/** Browser side: our route → normalised starter wrap. */
+export async function fetchHamdukSeason(
+  username: string,
+  year: number,
+  onProgress?: ProgressFn,
+  fetchImpl: typeof fetch = fetch,
+): Promise<HamdukStarter> {
+  const user = normalizeHamdukUsername(username)
+  if (!user) throw new PlatformError("not-found", `No Hamduk Chess player called "${username}".`)
+  onProgress?.({ stage: "profile", gamesSoFar: 0 })
+
+  let res: Response
+  try {
+    res = await fetchImpl(`/api/hamduk/${user}`)
+  } catch {
+    throw new PlatformError("unavailable", "Couldn't reach Hamduk Chess.")
+  }
+  if (res.status === 404) throw new PlatformError("not-found", `No Hamduk Chess player called "${user}".`)
+  if (res.status === 429) throw new PlatformError("rate-limited", "Hamduk Chess is busy right now.")
+  if (!res.ok) throw new PlatformError("unavailable", "Couldn't reach Hamduk Chess.")
+
+  const body = (await res.json()) as HamdukProfileResponse
+  const starter = normalizeHamdukProfile(body, year)
+  if (!starter) throw new PlatformError("not-found", `No Hamduk Chess player called "${user}".`)
+  if (starter.totals.games === 0 && starter.games.length === 0) {
+    throw new PlatformError("no-games", `${user} hasn't finished a game on Hamduk Chess yet.`)
+  }
+  onProgress?.({ stage: "games", gamesSoFar: starter.games.length })
+  return starter
 }

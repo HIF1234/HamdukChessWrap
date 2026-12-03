@@ -35,6 +35,8 @@ export interface PlatformFetchResult {
   profile: PlayerProfile
   coverage: DataCoverage
   hamduk?: { rank: number | null; profileUrl: string }
+  /** Hamduk starter wraps: lifetime totals from the profile (the platform launched in 2026). */
+  totals?: { games: number; wins: number; losses: number; draws: number; rating: number }
 }
 
 export function timeControlFromSpeed(speed: string): TimeControl {

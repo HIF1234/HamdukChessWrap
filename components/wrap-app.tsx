@@ -10,6 +10,8 @@ import { FeaturesGrid } from "@/components/features-grid"
 import { WrapPreview } from "@/components/wrap-preview"
 import { StoryPlayer, type ShareState } from "@/components/wrap/story-player"
 import { GenerationScreen } from "@/components/loading/generation-screen"
+import { HamdukPromo } from "@/components/landing/hamduk-promo"
+import { track } from "@/lib/analytics"
 import type { ChessWrapData, WrapConfig } from "@/lib/types"
 import { generateChessWrap, withEngineAnalysis } from "@/lib/generate-wrap"
 import { PlatformError, platformLabel, type FetchProgress } from "@/lib/platforms/shared"
@@ -81,7 +83,11 @@ export function WrapApp() {
       if (myRun !== run.current) return
       console.error("Failed to generate wrap:", err)
       const code = err instanceof PlatformError ? err.code : null
-      if (code === "not-found") {
+      if (code === "not-found" && config.platform === "hamduk") {
+        setError(`No Hamduk Chess player called "${config.username}". Check the spelling or create a free account.`)
+      } else if (code === "no-games" && config.platform === "hamduk") {
+        setError(`"${config.username}" hasn't finished a game on Hamduk Chess yet. Play one and come back!`)
+      } else if (code === "not-found") {
         setError(`We couldn't find a ${where} account called "${config.username}". Check the spelling and try again.`)
       } else if (code === "no-games") {
         setError(`No games found for "${config.username}" on ${where} in ${year}. Play a few and come back!`)
@@ -96,6 +102,7 @@ export function WrapApp() {
     if (myRun !== run.current) return
 
     // Show the story now. Stockfish and the save run behind it; neither can hide the wrap.
+    track("wrap_generated", { platform: config.platform })
     setWrapData(generated.data)
     setView("story")
     setShareState(isSharingEnabled() ? "saving" : "unavailable")
@@ -110,7 +117,7 @@ export function WrapApp() {
 
     if (!isSharingEnabled()) return
     try {
-      const id = await saveWrapWithRetry(config.username, config.platform, config.narrationMode || "coach", full)
+      const id = await saveWrapWithRetry(full.player.username, config.platform, config.narrationMode || "coach", full)
       if (myRun !== run.current) return
       setShareId(id)
       setShareState("ready")
@@ -134,7 +141,10 @@ export function WrapApp() {
         shareId={shareId}
         shareState={shareState}
         onClose={reset}
-        onOpenReview={() => setView("review")}
+        onOpenReview={() => {
+          track("review_opened", { demo: false })
+          setView("review")
+        }}
       />
     )
   }
@@ -148,7 +158,7 @@ export function WrapApp() {
       <div className="container mx-auto px-4 py-12 md:py-24 space-y-24">
         <section className="flex flex-col items-center text-center space-y-8 max-w-4xl mx-auto">
           <LandingHero />
-          <UsernameInput onGenerate={handleGenerateWrap} isLoading={loadingShared} />
+          <UsernameInput onGenerate={handleGenerateWrap} isLoading={loadingShared} initial={pending} />
           <Link href="/w/demo" className="text-base font-bold text-primary underline underline-offset-4 hover:no-underline">
             See a sample wrap
           </Link>
@@ -171,6 +181,8 @@ export function WrapApp() {
           </div>
           <FeaturesGrid />
         </section>
+
+        <HamdukPromo />
 
       </div>
 

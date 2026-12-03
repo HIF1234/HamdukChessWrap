@@ -9,20 +9,27 @@ import { ChevronRight, Loader2, Search, Brain, Flame } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { WRAP_YEAR } from "@/lib/constants"
 
+const PLATFORMS: { id: Platform; label: string; tag?: string }[] = [
+  { id: "chess.com", label: "Chess.com" },
+  { id: "lichess", label: "Lichess" },
+  { id: "hamduk", label: "Hamduk Chess", tag: "Africa first" },
+]
+
 interface UsernameInputProps {
   onGenerate: (config: WrapConfig) => void
   isLoading: boolean
+  /** The last attempt, so a failed search keeps its username and platform */
+  initial?: WrapConfig | null
 }
 
-export function UsernameInput({ onGenerate, isLoading }: UsernameInputProps) {
-  const [username, setUsername] = useState("")
-  const [platform, setPlatform] = useState<Platform>("chess.com")
-  const [narrationMode, setNarrationMode] = useState<"coach" | "roast">("coach") 
-
-  const handleSubmit = (e: React.FormEvent) => {
+export function UsernameInput({ onGenerate, isLoading, initial }: UsernameInputProps) {
+  const [username, setUsername] = useState(initial?.username ?? "")
+  const [platform, setPlatform] = useState<Platform>(initial?.platform ?? "chess.com")
+  const [narrationMode, setNarrationMode] = useState<"coach" | "roast">(initial?.narrationMode === "roast" ? "roast" : "coach")
+const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!username) return
-    onGenerate({ username, platform, year: WRAP_YEAR, narrationMode })
+    if (!username.trim()) return
+    onGenerate({ username: username.trim(), platform, year: WRAP_YEAR, narrationMode })
   }
 
   return (
@@ -56,8 +63,29 @@ export function UsernameInput({ onGenerate, isLoading }: UsernameInputProps) {
         </button>
       </div>
 
+      <div role="radiogroup" aria-label="Where do you play?" className="grid grid-cols-3 gap-2">
+        {PLATFORMS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            role="radio"
+            aria-checked={platform === p.id}
+            onClick={() => setPlatform(p.id)}
+            className={cn(
+              "flex min-h-12 flex-col items-center justify-center rounded-xl border px-2 py-2 text-sm font-bold transition-all",
+              platform === p.id
+                ? "border-primary bg-primary/15 text-foreground"
+                : "border-border bg-muted text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {p.label}
+            {p.tag && <span className="text-[11px] font-normal text-primary">{p.tag}</span>}
+          </button>
+        ))}
+      </div>
+
       <div className="w-full bg-card border border-border/50 p-2 rounded-2xl shadow-2xl shadow-primary/10 transition-all focus-within:ring-2 focus-within:ring-primary/20">
-        <form onSubmit={handleSubmit} className="flex flex-col md:flex-row gap-2">
+        <form onSubmit={handleSubmit} className="flex gap-2">
           <div className="relative flex-1">
             <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
               <Search className="w-5 h-5" />
@@ -65,45 +93,28 @@ export function UsernameInput({ onGenerate, isLoading }: UsernameInputProps) {
             <Input
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="Enter your username..."
+              placeholder={`Your ${PLATFORMS.find((p) => p.id === platform)!.label} username`}
+              aria-label={`Your ${PLATFORMS.find((p) => p.id === platform)!.label} username`}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               className="pl-10 h-12 bg-transparent border-none focus-visible:ring-0 text-lg placeholder:text-muted-foreground/50"
             />
           </div>
-
-          <div className="flex gap-2">
-            <div className="flex p-1 bg-muted rounded-xl">
-              {(["chess.com", "lichess"] as const).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPlatform(p)}
-                  className={cn(
-                    "px-3 py-2 rounded-lg text-sm font-medium transition-all capitalize",
-                    platform === p
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {p.split(".")[0]}
-                </button>
-              ))}
-            </div>
-
-            <Button
-              disabled={!username || isLoading}
-              size="lg"
-              className="h-12 px-8 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-all active:scale-95"
-            >
-              {isLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <>
-                  Wrap It
-                  <ChevronRight className="w-5 h-5 ml-1" />
-                </>
-              )}
-            </Button>
-          </div>
+          <Button
+            disabled={!username.trim() || isLoading}
+            size="lg"
+            className="h-12 px-6 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-all active:scale-95"
+          >
+            {isLoading ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              <>
+                Wrap it
+                <ChevronRight className="w-5 h-5 ml-1" />
+              </>
+            )}
+          </Button>
         </form>
       </div>
     </div>
