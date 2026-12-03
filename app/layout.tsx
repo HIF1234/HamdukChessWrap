@@ -1,20 +1,20 @@
 import type { Metadata, Viewport } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
+import { Toaster } from 'sonner'
+// Self-hosted variable fonts: no build-time Google Fonts fetch, faster on mobile data.
+import '@fontsource-variable/atkinson-hyperlegible-next'
+import '@fontsource-variable/anybody/wdth.css'
 import './globals.css'
-
-const _geist = Geist({ subsets: ["latin"] });
-const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: 'Hamduk Chess Wrap - Your Year in Chess',
-  description: 'Discover your chess journey with AI-powered insights, personalized analytics, and beautiful visualizations. Your year in chess, wrapped.',
+  description: 'Your year in chess, wrapped: openings, rating journey, rivals and coach notes from every game you played on Chess.com or Lichess.',
   generator: 'v0.app',
-  keywords: ['chess', 'chess wrap', 'chess analytics', 'chess.com', 'lichess', 'chess statistics', 'chess AI'],
+  keywords: ['chess', 'chess wrap', 'chess analytics', 'chess.com', 'lichess', 'chess statistics', 'hamduk chess'],
   authors: [{ name: 'Hamduk Chess' }],
   openGraph: {
     title: 'Hamduk Chess Wrap',
-    description: 'Your year in chess, wrapped with AI insights',
+    description: 'Your year in chess, wrapped',
     type: 'website',
   },
   icons: {
@@ -53,6 +53,7 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className={`font-sans antialiased`}>
         {children}
+        <Toaster theme="dark" position="top-center" richColors />
         <Analytics />
       </body>
     </html>

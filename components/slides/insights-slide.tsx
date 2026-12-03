@@ -15,7 +15,7 @@ export function InsightsSlide({ data }: { data: ChessWrapData }) {
         <div className="flex items-center gap-2">
           {isRoast ? <Flame className="w-5 h-5 text-destructive" /> : <Brain className="w-5 h-5 text-primary" />}
           <h2 className="text-sm font-bold tracking-[0.2em] text-muted-foreground uppercase">
-            {isRoast ? "The Brutal Truth" : "AI Master Analysis"}
+            {isRoast ? "The Brutal Truth" : "Coach Notes"}
           </h2>
         </div>
         <p className="text-3xl font-black tracking-tight leading-none italic">

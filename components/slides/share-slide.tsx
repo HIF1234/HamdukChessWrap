@@ -2,40 +2,13 @@
 
 import { motion } from "framer-motion"
 import type { ChessWrapData } from "@/lib/types"
-import { Share2, Download, Trophy, Users, QrCode, FileText } from "lucide-react"
+import { Share2, Trophy, QrCode } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { useToast } from "@/hooks/use-toast"
+import { shareWrap } from "@/lib/share"
 import { WRAP_YEAR } from "@/lib/constants"
 
 export function ShareSlide({ data, shareId }: { data: ChessWrapData; shareId: string | null }) {
-  const { toast } = useToast()
-
-  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/?id=${shareId}` : ""
-
-  const handleShare = () => {
-    if (!shareId) {
-      toast({
-        title: "Sharing not ready",
-        description: "Please wait while we generate your unique URL.",
-        variant: "destructive",
-      })
-      return
-    }
-
-    if (navigator.share) {
-      navigator.share({
-        title: `My Hamduk Chess Wrap ${WRAP_YEAR} - ${data.player.username}`,
-        text: `I played ${data.player.totalGames} games this year with a ${data.player.winRate}% win rate! Check out my full Chess Wrap.`,
-        url: shareUrl,
-      })
-    } else {
-      navigator.clipboard.writeText(shareUrl)
-      toast({
-        title: "Link copied!",
-        description: "Your personalized wrap URL is ready to share.",
-      })
-    }
-  }
+  const handleShare = () => shareWrap(data, shareId)
 
   return (
     <div className="h-full flex flex-col justify-center p-8 space-y-8 bg-gradient-to-t from-secondary/10 to-background">
@@ -91,31 +64,10 @@ export function ShareSlide({ data, shareId }: { data: ChessWrapData; shareId: st
         </div>
       </motion.div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Button onClick={handleShare} className="rounded-2xl h-12 bg-primary text-primary-foreground font-bold">
-          <Share2 className="w-4 h-4 mr-2" />
-          Share Link
-        </Button>
-        <Button variant="outline" className="rounded-2xl h-12 border-white/10 font-bold bg-transparent">
-          <Download className="w-4 h-4 mr-2" />
-          Image
-        </Button>
-      </div>
-
-      <div className="flex justify-center gap-6 pt-4">
-        <button className="flex flex-col items-center gap-2 group">
-          <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-            <Users className="w-5 h-5 text-muted-foreground group-hover:text-primary" />
-          </div>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Compare</span>
-        </button>
-        <button className="flex flex-col items-center gap-2 group">
-          <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center group-hover:bg-accent/20 transition-colors">
-            <FileText className="w-5 h-5 text-muted-foreground group-hover:text-accent" />
-          </div>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">PDF Export</span>
-        </button>
-      </div>
+      <Button onClick={handleShare} className="rounded-2xl h-12 bg-primary text-primary-foreground font-bold">
+        <Share2 className="w-4 h-4 mr-2" />
+        Share link
+      </Button>
     </div>
   )
 }

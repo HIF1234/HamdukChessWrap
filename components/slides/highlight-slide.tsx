@@ -4,28 +4,24 @@ import { motion } from "framer-motion"
 import type { ChessWrapData } from "@/lib/types"
 import { Trophy, AlertTriangle, Play, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { WRAP_YEAR } from "@/lib/constants"
 
 export function HighlightSlide({ data }: { data: ChessWrapData }) {
   const bestHighlight = data.highlights.find(h => h.type === "best") || data.highlights[0]
-  const highlight = bestHighlight || {
-    type: "best" as const,
-    reason: "A tactical masterpiece with 98% accuracy.",
-    game: {
-      white: "You",
-      black: `GrandMaster_${WRAP_YEAR}`,
-      userColor: "white" as const,
-      date: new Date(`${WRAP_YEAR}-10-12`),
-      gameUrl: "https://www.chess.com/game/live/1",
-    },
+  if (!bestHighlight) {
+    return (
+      <div className="h-full flex flex-col justify-center p-8 text-center text-muted-foreground">
+        <p>No standout game to show this year. Your next win could be the one.</p>
+      </div>
+    )
   }
+  const highlight = bestHighlight
 
   const isBest = highlight.type === "best"
   const opponent = highlight.game.userColor === "white" ? highlight.game.black : highlight.game.white
   const gameDate = highlight.game.date
     ? new Date(highlight.game.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
     : "Date"
-  const gameUrl = highlight.game?.gameUrl || "https://www.chess.com"
+  const gameUrl = highlight.game?.gameUrl
 
   return (
     <div

@@ -4,15 +4,16 @@ import { motion } from 'framer-motion'
 import { Trophy, TrendingUp, Zap, Award } from 'lucide-react'
 import type { ChessWrapData } from '@/lib/types'
 import { WRAP_YEAR } from '@/lib/constants'
+import { mainRatingStats } from '@/lib/wrap-selectors'
 
 interface YearCardSlideProps {
   data: ChessWrapData
 }
 
 export function YearCardSlide({ data }: YearCardSlideProps) {
-  const ratingGain = data.ratingProgression.length > 1 
-    ? data.ratingProgression[data.ratingProgression.length - 1].rating - data.ratingProgression[0].rating
-    : 0
+  // Main time control only: diffing first/last game across bullet/blitz/rapid is meaningless.
+  const main = mainRatingStats(data)
+  const ratingGain = main ? main.end - main.start : 0
 
   const containerVariants = {
     hidden: { opacity: 0, scale: 0.9 },
