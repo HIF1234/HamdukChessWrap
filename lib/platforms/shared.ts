@@ -18,6 +18,8 @@ export interface FetchProgress {
   /** e.g. "March" while walking Chess.com monthly archives */
   label?: string
   gamesSoFar: number
+  /** Known total, e.g. while reading games in the "building" stage */
+  total?: number
 }
 
 export type ProgressFn = (progress: FetchProgress) => void

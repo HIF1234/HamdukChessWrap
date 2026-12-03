@@ -253,6 +253,8 @@ export interface TacticalStats {
   avgCastlingMove: number | null
   avgIsolatedPawns: number | null
   avgDoubledPawns: number | null
+  /** Missed mate-in-1 is only scanned in the most recent games (it is the slow part). */
+  missedMateGamesChecked?: number
 }
 
 export interface ChessWrapDataV1Fields {
@@ -290,6 +292,10 @@ export interface ChessWrapDataV2Fields {
   totalPlies: number
   coverage: DataCoverage
   hamduk?: { rank: number | null; profileUrl: string }
+  /** Most-played named opponents (missing on wraps built before Phase 2). */
+  topOpponents?: { name: string; games: number; wins: number; losses: number; draws: number }[]
+  /** Built-in sample wrap: no links, never saved. */
+  isDemo?: boolean
 }
 
 export interface DataCoverage {

@@ -1,70 +1,84 @@
 "use client"
 
+import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { toast } from "sonner"
 import { LandingHero } from "@/components/landing-hero"
 import { UsernameInput } from "@/components/username-input"
 import { FeaturesGrid } from "@/components/features-grid"
 import { WrapPreview } from "@/components/wrap-preview"
+import { StoryPlayer, type ShareState } from "@/components/wrap/story-player"
+import { GenerationScreen } from "@/components/loading/generation-screen"
 import type { ChessWrapData, WrapConfig } from "@/lib/types"
 import { generateChessWrap, withEngineAnalysis } from "@/lib/generate-wrap"
 import { PlatformError, platformLabel, type FetchProgress } from "@/lib/platforms/shared"
 import { getWrapById, isSharingEnabled, saveWrapWithRetry } from "@/lib/wrap-store"
 import { WRAP_YEAR } from "@/lib/constants"
 
-function progressText(p: FetchProgress): string {
-  switch (p.stage) {
-    case "profile":
-      return "Finding your profile…"
-    case "games":
-      return p.label
-        ? `Fetching ${p.label}… ${p.gamesSoFar.toLocaleString()} games so far`
-        : `Fetching games… ${p.gamesSoFar.toLocaleString()} so far`
-    case "building":
-      return `Reading ${p.gamesSoFar.toLocaleString()} games…`
-    case "analysing":
-      return "Checking a sample of your games with Stockfish…"
-  }
+/** Stockfish runs after the story is on screen; the save waits for it at most this long. */
+const ENGINE_TIMEOUT_MS = 45_000
+
+function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return Promise.race([promise, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))])
 }
 
+type View = "landing" | "generating" | "story" | "review"
+
 export function WrapApp() {
-  const [loading, setLoading] = useState(false)
-  const [progress, setProgress] = useState<string | null>(null)
+  const [view, setView] = useState<View>("landing")
+  const [progress, setProgress] = useState<FetchProgress | null>(null)
+  const [pending, setPending] = useState<WrapConfig | null>(null)
   const [wrapData, setWrapData] = useState<ChessWrapData | null>(null)
   const [shareId, setShareId] = useState<string | null>(null)
-  const [wrapMode, setWrapMode] = useState<"simple" | "comprehensive">("simple")
+  const [shareState, setShareState] = useState<ShareState>("unavailable")
   const [error, setError] = useState<string | null>(null)
+  const [loadingShared, setLoadingShared] = useState(false)
+  const run = useRef(0)
   const searchParams = useSearchParams()
 
   useEffect(() => {
     const id = searchParams.get("id")
-    if (!id) return
-    setLoading(true)
+    if (!id || id === shareId) return
+    setLoadingShared(true)
     getWrapById(id).then((wrap) => {
       if (wrap) {
         setWrapData(wrap.data)
         setShareId(id)
+        setShareState("ready")
+        setView("story")
       } else {
         setError("Wrap not found. The link may be invalid or expired.")
       }
-      setLoading(false)
+      setLoadingShared(false)
     })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
 
+  const reset = () => {
+    run.current++
+    setWrapData(null)
+    setError(null)
+    setShareId(null)
+    setShareState("unavailable")
+    setView("landing")
+    window.history.pushState({}, "", "/")
+  }
+
   const handleGenerateWrap = async (config: WrapConfig) => {
-    setLoading(true)
+    const myRun = ++run.current
     setError(null)
     setProgress(null)
+    setPending(config)
+    setView("generating")
     const where = platformLabel(config.platform)
     const year = config.year || WRAP_YEAR
 
-    let data: ChessWrapData
+    let generated: Awaited<ReturnType<typeof generateChessWrap>>
     try {
-      const generated = await generateChessWrap(config, (p) => setProgress(progressText(p)))
-      setProgress(progressText({ stage: "analysing", gamesSoFar: generated.games.length }))
-      data = await withEngineAnalysis(generated.data, generated.games).catch(() => generated.data)
+      generated = await generateChessWrap(config, (p) => myRun === run.current && setProgress(p))
     } catch (err) {
+      if (myRun !== run.current) return
       console.error("Failed to generate wrap:", err)
       const code = err instanceof PlatformError ? err.code : null
       if (code === "not-found") {
@@ -76,45 +90,57 @@ export function WrapApp() {
       } else {
         setError("Something went wrong while building your wrap. Please try again.")
       }
-      setLoading(false)
-      setProgress(null)
+      setView("landing")
       return
     }
+    if (myRun !== run.current) return
 
-    // The wrap is ready: show it now. Saving only powers the share link, so it
-    // runs in the background and a failure never hides the wrap.
-    setWrapData(data)
-    setWrapMode(config.wrapMode || "simple")
-    setLoading(false)
-    setProgress(null)
+    // Show the story now. Stockfish and the save run behind it; neither can hide the wrap.
+    setWrapData(generated.data)
+    setView("story")
+    setShareState(isSharingEnabled() ? "saving" : "unavailable")
 
-    if (isSharingEnabled()) {
-      saveWrapWithRetry(config.username, config.platform, config.narrationMode || "coach", data)
-        .then((id) => {
-          setShareId(id)
-          window.history.pushState({}, "", `?id=${id}`)
-        })
-        .catch((saveError) => {
-          console.error("Failed to save wrap:", saveError)
-          toast.error("We couldn't save a share link, but your wrap is all here.")
-        })
+    const full = await withTimeout(
+      withEngineAnalysis(generated.data, generated.games).catch(() => generated.data),
+      ENGINE_TIMEOUT_MS,
+      generated.data,
+    )
+    if (myRun !== run.current) return
+    if (full !== generated.data) setWrapData(full)
+
+    if (!isSharingEnabled()) return
+    try {
+      const id = await saveWrapWithRetry(config.username, config.platform, config.narrationMode || "coach", full)
+      if (myRun !== run.current) return
+      setShareId(id)
+      setShareState("ready")
+      window.history.pushState({}, "", `?id=${id}`)
+    } catch (saveError) {
+      if (myRun !== run.current) return
+      console.error("Failed to save wrap:", saveError)
+      setShareState("unavailable")
+      toast.error("We couldn't save a share link, but your wrap is all here. You can still download your card.")
     }
   }
 
-  if (wrapData) {
+  if (view === "generating" && pending) {
+    return <GenerationScreen username={pending.username} platform={platformLabel(pending.platform)} progress={progress} />
+  }
+
+  if (view === "story" && wrapData) {
     return (
-      <WrapPreview
+      <StoryPlayer
         data={wrapData}
         shareId={shareId}
-        wrapMode={wrapMode}
-        onReset={() => {
-          setWrapData(null)
-          setError(null)
-          setShareId(null)
-          window.history.pushState({}, "", "/")
-        }}
+        shareState={shareState}
+        onClose={reset}
+        onOpenReview={() => setView("review")}
       />
     )
+  }
+
+  if (view === "review" && wrapData) {
+    return <WrapPreview data={wrapData} shareId={shareId} wrapMode="comprehensive" onReset={() => setView("story")} />
   }
 
   return (
@@ -122,13 +148,10 @@ export function WrapApp() {
       <div className="container mx-auto px-4 py-12 md:py-24 space-y-24">
         <section className="flex flex-col items-center text-center space-y-8 max-w-4xl mx-auto">
           <LandingHero />
-          <UsernameInput onGenerate={handleGenerateWrap} isLoading={loading} />
-          
-          {loading && progress && (
-            <p className="text-sm text-muted-foreground" aria-live="polite">
-              {progress}
-            </p>
-          )}
+          <UsernameInput onGenerate={handleGenerateWrap} isLoading={loadingShared} />
+          <Link href="/w/demo" className="text-base font-bold text-primary underline underline-offset-4 hover:no-underline">
+            See a sample wrap
+          </Link>
 
           {error && (
             <div className="w-full max-w-lg p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive">
@@ -139,7 +162,7 @@ export function WrapApp() {
 
         <section id="features" className="space-y-12">
           <div className="text-center space-y-4">
-            <h2 className="text-3xl md:text-5xl font-bold tracking-tight text-gradient from-primary to-accent">
+            <h2 className="text-3xl md:text-5xl font-bold tracking-tight bg-linear-to-r bg-clip-text text-transparent from-primary to-accent">
               Master Your Game
             </h2>
             <p className="text-muted-foreground text-lg max-w-2xl mx-auto">

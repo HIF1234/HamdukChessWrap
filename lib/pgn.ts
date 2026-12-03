@@ -32,6 +32,12 @@ export const EMPTY_TACTICAL_STATS: TacticalStats = {
 
 const MIDDLEGAME_PLY = 40 // ~move 20: a stable point to snapshot pawn structure
 const OPENING_LINE_PLIES = 6 // "1. e4 c5 2. Nf3 d6 3. d4 cxd4"
+/**
+ * Scanning every position for a missed mate-in-1 generates all legal moves at
+ * every ply: ~7 ms a game on desktop, several times that on budget phones. Only
+ * the most recent games are scanned; `missedMateGamesChecked` records how many.
+ */
+export const MISSED_MATE_SCAN_GAMES = 400
 
 export interface ParsedGame {
   plies: number
@@ -82,8 +88,10 @@ function countPawnStructure(board: ReturnType<Chess["board"]>, color: "w" | "b")
 }
 
 // chess.js annotates mate ("#") on the SAN of each legal move, so this is a string check.
+const probe = new Chess()
 function hasMateInOne(fen: string): boolean {
-  return new Chess(fen).moves().some((san) => san.endsWith("#"))
+  probe.load(fen, { skipValidation: true })
+  return probe.moves().some((san) => san.endsWith("#"))
 }
 
 export interface PgnPassResult {
@@ -120,6 +128,19 @@ export function runPgnPass(games: ChessGame[], onProgress?: (done: number, total
   let doubledPawnSum = 0
   let pawnStructureGames = 0
   let gamesParsed = 0
+  let mateScanned = 0
+  // Index of the first game whose positions get the missed-mate scan.
+  let scanFrom = 0
+  {
+    let eligible = 0
+    for (let i = games.length - 1; i >= 0; i--) {
+      if (isStandard(games[i]) && games[i].pgn) eligible++
+      if (eligible === MISSED_MATE_SCAN_GAMES) {
+        scanFrom = i
+        break
+      }
+    }
+  }
 
   for (let index = 0; index < games.length; index++) {
     const game = games[index]
@@ -169,11 +190,13 @@ export function runPgnPass(games: ChessGame[], onProgress?: (done: number, total
     if (plies < 20 && game.result !== "draw") tactical.shortDecisiveGames++
 
     let userCastled = false
+    const scanMates = index >= scanFrom
+    if (scanMates) mateScanned++
     for (let i = 0; i < history.length; i++) {
       const move = history[i]
       const movedByUser = (i % 2 === 0) === userIsWhite
 
-      if (!move.san.endsWith("#") && hasMateInOne(move.before)) {
+      if (scanMates && !move.san.endsWith("#") && hasMateInOne(move.before)) {
         if (movedByUser) tactical.missedMateInOneByUser++
         else tactical.missedMateInOneByOpponent++
       }
@@ -212,6 +235,7 @@ export function runPgnPass(games: ChessGame[], onProgress?: (done: number, total
   tactical.avgCastlingMove = castlingMoveCount > 0 ? round1(castlingMoveSum / castlingMoveCount) : null
   tactical.avgIsolatedPawns = pawnStructureGames > 0 ? round1(isolatedPawnSum / pawnStructureGames) : null
   tactical.avgDoubledPawns = pawnStructureGames > 0 ? round1(doubledPawnSum / pawnStructureGames) : null
+  tactical.missedMateGamesChecked = mateScanned
   onProgress?.(games.length, games.length)
 
   return { games: out, tactical, openingLines, firstMoves, gamesParsed }

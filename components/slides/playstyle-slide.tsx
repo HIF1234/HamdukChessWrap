@@ -10,7 +10,7 @@ export function PlaystyleSlide({ data }: { data: ChessWrapData }) {
         <h2 className="text-sm font-bold tracking-[0.2em] text-muted-foreground uppercase">The Persona</h2>
         <p className="text-4xl font-black tracking-tight leading-none">
           YOU PLAY LIKE <br />
-          <span className="text-6xl text-primary text-gradient from-primary to-accent">A BEAST</span>
+          <span className="text-6xl bg-linear-to-r bg-clip-text text-transparent from-primary to-accent">A BEAST</span>
         </p>
       </div>
 

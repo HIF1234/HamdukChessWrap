@@ -88,7 +88,7 @@ export function InsightsSlide({ data }: { data: ChessWrapData }) {
       >
         <div className="inline-block px-6 py-3 rounded-2xl bg-muted border border-border">
           <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mb-1">Mood of the Year</p>
-          <p className="text-xl font-black italic text-gradient from-primary to-accent">
+          <p className="text-xl font-black italic bg-linear-to-r bg-clip-text text-transparent from-primary to-accent">
             {data.aiInsights.moodOfYear.toUpperCase()}
           </p>
         </div>

@@ -557,6 +557,21 @@ function calculateEndings(games: ChessGame[]): EndingsBreakdown {
 
 // ---------- opponents ----------
 
+function calculateTopOpponents(games: ChessGame[]): NonNullable<ChessWrapData["topOpponents"]> {
+  const records = new Map<string, { name: string; games: number; wins: number; losses: number; draws: number }>()
+  for (const g of games) {
+    const name = opponentOf(g)
+    if (!isNamedOpponent(name)) continue
+    const r = records.get(name) ?? { name, games: 0, wins: 0, losses: 0, draws: 0 }
+    r.games++
+    if (g.result === "win") r.wins++
+    else if (g.result === "loss") r.losses++
+    else r.draws++
+    records.set(name, r)
+  }
+  return [...records.values()].sort((a, b) => b.games - a.games).slice(0, 5)
+}
+
 function calculateRivalryStats(games: ChessGame[]): RivalryStats {
   const lastResult = new Map<string, ChessGame["result"]>()
   let revengeWins = 0
@@ -941,5 +956,6 @@ export function buildWrapData(
     totalPlies: games.reduce((s, g) => s + (g.plies ?? 0), 0),
     coverage: ctx.coverage,
     hamduk: ctx.hamduk,
+    topOpponents: calculateTopOpponents(games),
   }
 }

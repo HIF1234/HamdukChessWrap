@@ -1,6 +1,6 @@
 import type { ChessGame, ChessWrapData, WrapConfig } from "./types"
 import { WRAP_YEAR } from "./constants"
-import { buildWrapData } from "./build-wrap"
+import { buildWrapData, type BuildContext } from "./build-wrap"
 import { estimateGameQuality } from "./game-quality"
 import { fetchChessComSeason } from "./platforms/chesscom"
 import { fetchLichessSeason } from "./platforms/lichess"
@@ -35,8 +35,9 @@ export async function generateChessWrap(
   const year = config.year ?? WRAP_YEAR
   const fetched = await fetchSeason(config, onProgress)
 
-  onProgress?.({ stage: "building", gamesSoFar: fetched.games.length })
-  const data = buildWrapData(fetched.games, {
+  const total = fetched.games.length
+  onProgress?.({ stage: "building", gamesSoFar: 0, total })
+  const ctx: BuildContext = {
     username: config.username,
     platform: config.platform,
     year,
@@ -44,8 +45,52 @@ export async function generateChessWrap(
     profile: fetched.profile,
     coverage: fetched.coverage,
     hamduk: fetched.hamduk,
-  })
+  }
+  const data = await buildOffMainThread(fetched.games, ctx, (done) =>
+    onProgress?.({ stage: "building", gamesSoFar: done, total }),
+  )
   return { data, games: fetched.games }
+}
+
+/** buildWrapData in a Web Worker when available; same function on the main thread otherwise. */
+export function buildOffMainThread(
+  games: ChessGame[],
+  ctx: BuildContext,
+  onProgress?: (done: number, total: number) => void,
+): Promise<ChessWrapData> {
+  if (typeof window === "undefined" || typeof Worker === "undefined") {
+    return Promise.resolve(buildWrapData(games, ctx, onProgress))
+  }
+  return new Promise((resolve, reject) => {
+    let worker: Worker
+    try {
+      worker = new Worker(new URL("./wrap-worker.ts", import.meta.url), { type: "module" })
+    } catch {
+      resolve(buildWrapData(games, ctx, onProgress))
+      return
+    }
+    worker.onmessage = (event) => {
+      const msg = event.data
+      if (msg.type === "progress") onProgress?.(msg.done, msg.total)
+      else if (msg.type === "done") {
+        worker.terminate()
+        resolve(msg.data)
+      } else if (msg.type === "error") {
+        worker.terminate()
+        reject(new Error(msg.message))
+      }
+    }
+    worker.onerror = () => {
+      // Worker failed to load (old browser, CSP): fall back to the main thread.
+      worker.terminate()
+      try {
+        resolve(buildWrapData(games, ctx, onProgress))
+      } catch (error) {
+        reject(error)
+      }
+    }
+    worker.postMessage({ games, ctx })
+  })
 }
 
 /** Stockfish sample over the season; returns a new wrap with game-quality numbers patched in. */

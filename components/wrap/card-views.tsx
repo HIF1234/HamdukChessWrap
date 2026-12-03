@@ -1,0 +1,515 @@
+"use client"
+
+import type { ReactNode } from "react"
+import { motion, useReducedMotion } from "framer-motion"
+import { Download, ExternalLink, RotateCcw, Share2, BookOpen } from "lucide-react"
+import type { Card, CardTheme, SummaryModel } from "@/lib/cards"
+import { StretchNumber, fitSize } from "./stretch-number"
+import { cn } from "@/lib/utils"
+
+export interface CardActions {
+  onShare: () => void
+  onDownload: () => void
+  onReplay: () => void
+  onReview: () => void
+  /** "Share", or e.g. "Saving link…" while the wrap is being saved */
+  shareLabel: string
+  downloading?: boolean
+}
+
+const fmt = (n: number) => Math.round(n).toLocaleString("en-US")
+const pct = (n: number) => `${Math.round(n * 100)}%`
+
+/** One entrance moment per card (plan §6); none with reduced motion. */
+function Enter({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
+  const reduce = useReducedMotion()
+  return (
+    <motion.div
+      className={className}
+      initial={reduce ? false : { opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay, ease: "easeOut" }}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
+function Shell({ theme, children, footnote, className }: { theme: CardTheme; children: ReactNode; footnote?: string; className?: string }) {
+  return (
+    <div
+      className={cn("relative flex h-full w-full flex-col overflow-hidden px-6 pb-8 pt-24", className)}
+      style={{ background: theme.bg, color: theme.fg }}
+    >
+      {children}
+      {footnote && <p className="mt-auto pt-4 text-sm opacity-80">{footnote}</p>}
+    </div>
+  )
+}
+
+function Headline({ children, className }: { children: ReactNode; className?: string }) {
+  return <h2 className={cn("text-[1.65rem] font-bold leading-tight text-balance", className)}>{children}</h2>
+}
+
+/** Links and buttons inside a card: never trigger the story's tap navigation. */
+const interactive = "data-interactive"
+
+function ActionLink({ href, children, theme, variant = "solid" }: { href: string; children: ReactNode; theme: CardTheme; variant?: "solid" | "outline" }) {
+  return (
+    <a
+      {...{ [interactive]: "" }}
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-bold outline-offset-4 focus-visible:outline-2"
+      style={
+        variant === "solid"
+          ? { background: theme.fg, color: theme.bg, outlineColor: theme.fg }
+          : { border: `2px solid ${theme.fg}`, color: theme.fg, outlineColor: theme.fg }
+      }
+    >
+      {children}
+    </a>
+  )
+}
+
+function ActionButton({ onClick, children, theme, variant = "solid", disabled }: { onClick: () => void; children: ReactNode; theme: CardTheme; variant?: "solid" | "outline"; disabled?: boolean }) {
+  return (
+    <button
+      {...{ [interactive]: "" }}
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-bold outline-offset-4 focus-visible:outline-2 disabled:opacity-60"
+      style={
+        variant === "solid"
+          ? { background: theme.fg, color: theme.bg, outlineColor: theme.fg }
+          : { border: `2px solid ${theme.fg}`, color: theme.fg, outlineColor: theme.fg }
+      }
+    >
+      {children}
+    </button>
+  )
+}
+
+function Bars({ rows, theme }: { rows: { label: string; value: number; display: string }[]; theme: CardTheme }) {
+  const max = Math.max(...rows.map((r) => r.value), 1)
+  return (
+    <ul className="space-y-3">
+      {rows.map((r, i) => (
+        <Enter key={r.label} delay={0.15 + i * 0.08}>
+          <li>
+            <div className="mb-1 flex justify-between text-base font-bold">
+              <span>{r.label}</span>
+              <span>{r.display}</span>
+            </div>
+            <div className="h-3 w-full rounded-full" style={{ background: `${theme.fg}26` }}>
+              <div className="h-3 rounded-full" style={{ width: `${(r.value / max) * 100}%`, background: theme.accent }} />
+            </div>
+          </li>
+        </Enter>
+      ))}
+    </ul>
+  )
+}
+
+function Sparkline({ points, color }: { points: number[]; color: string }) {
+  if (points.length < 2) return null
+  const min = Math.min(...points)
+  const max = Math.max(...points)
+  const span = max - min || 1
+  const d = points
+    .map((p, i) => `${i === 0 ? "M" : "L"}${(i / (points.length - 1)) * 300},${100 - ((p - min) / span) * 90 - 5}`)
+    .join(" ")
+  return (
+    <svg viewBox="0 0 300 100" className="h-32 w-full" role="img" aria-label="Rating over the year">
+      <path d={d} fill="none" stroke={color} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function SummaryCardFace({ summary, compact }: { summary: SummaryModel; compact?: boolean }) {
+  return (
+    <div className={cn("flex flex-col rounded-3xl border-4 border-black bg-[#FFC20E] text-black", compact ? "gap-3 p-5" : "gap-4 p-6")}>
+      <div className="flex justify-between text-sm font-bold">
+        <span>Hamduk Chess Wrap {summary.year}</span>
+        <span className="font-normal">{summary.platformLabel}</span>
+      </div>
+      <div>
+        <p className="font-display text-4xl font-extrabold leading-none break-words" style={{ fontStretch: "115%" }}>
+          {summary.username}
+        </p>
+        <p className="mt-1 text-base font-bold">{summary.personality}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-y-4 border-black py-3">
+        {summary.stats.map((s) => (
+          <div key={s.label}>
+            <p className="font-display text-3xl font-extrabold leading-none" style={{ fontStretch: "115%" }}>
+              {s.value}
+            </p>
+            <p className="text-sm">{s.label}</p>
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-4 text-sm">
+        {[
+          [summary.listTitle, summary.list],
+          [summary.secondTitle, summary.second],
+        ]
+          .filter(([title, items]) => title && items.length)
+          .map(([title, items]) => (
+            <div key={title as string} className="min-w-0">
+              <p className="mb-1 font-bold">{title}</p>
+              <ol className="space-y-0.5">
+                {(items as string[]).slice(0, 5).map((item, i) => (
+                  <li key={item} className="flex gap-2 truncate">
+                    <span className="font-display font-extrabold">{i + 1}</span>
+                    <span className="truncate">{item}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+      </div>
+      {summary.isDemo && <p className="text-xs font-bold">Sample wrap: not a real player</p>}
+    </div>
+  )
+}
+
+export function CardView({ card, actions }: { card: Card; actions: CardActions }) {
+  const t = card.theme
+  switch (card.id) {
+    case "intro":
+      return (
+        <Shell theme={t} className="justify-center">
+          {card.isDemo && (
+            <span className="mb-6 self-start rounded-full bg-black px-3 py-1 text-sm font-bold text-[#FFC20E]">Sample wrap</span>
+          )}
+          <p className="text-lg font-bold">Hamduk Chess Wrap</p>
+          <StretchNumber value={card.year} format={(n) => String(Math.round(n))} from={50} to={125} maxRem={7} />
+          <Enter delay={0.6}>
+            <Headline className="mt-6">{card.headline}</Headline>
+            <p className="mt-6 text-base opacity-80">Tap to begin</p>
+          </Enter>
+        </Shell>
+      )
+
+    case "games":
+      return (
+        <Shell theme={t} className="justify-center" footnote={card.footnote}>
+          <StretchNumber value={card.games} maxRem={5.5} style={{ color: t.accent }} />
+          <Enter delay={0.5}>
+            <Headline className="mt-6">{card.headline}</Headline>
+            {card.detail && <p className="mt-3 text-xl">{card.detail}</p>}
+          </Enter>
+        </Shell>
+      )
+
+    case "hamduk-rank":
+      return (
+        <Shell theme={t} className="justify-center">
+          <StretchNumber value={card.rank} format={(n) => `#${fmt(n)}`} maxRem={6} />
+          <Enter delay={0.5}>
+            <Headline className="mt-6">{card.headline}</Headline>
+            <div className="mt-8">
+              <ActionLink href={card.profileUrl} theme={t} variant="outline">
+                See your profile <ExternalLink className="size-4" />
+              </ActionLink>
+            </div>
+          </Enter>
+        </Shell>
+      )
+
+    case "sound":
+      return (
+        <Shell theme={t} footnote={card.footnote}>
+          <p className="text-lg font-bold" style={{ color: t.accent }}>Your sound</p>
+          <p className="font-display font-extrabold leading-none" style={{ fontStretch: "130%", fontSize: fitSize(card.rows[0].label, 4.5) }}>
+            {card.rows[0].label}
+          </p>
+          <Enter delay={0.2}>
+            <Headline className="mt-6">{card.headline}</Headline>
+          </Enter>
+          <div className="mt-8">
+            <Bars theme={t} rows={card.rows.map((r) => ({ label: r.label, value: r.share, display: pct(r.share) }))} />
+          </div>
+        </Shell>
+      )
+
+    case "top-openings":
+      return (
+        <Shell theme={t}>
+          <Headline className="mb-6 text-3xl">{card.headline}</Headline>
+          <ol className="space-y-4">
+            {card.rows.map((r, i) => (
+              <Enter key={r.name} delay={0.1 + i * 0.1}>
+                <li className="flex items-baseline gap-4">
+                  <span className="font-display w-10 shrink-0 text-5xl font-extrabold" style={{ fontStretch: "120%" }}>
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-xl font-bold leading-tight">{r.name}</span>
+                    <span className="block text-base opacity-85">
+                      {fmt(r.games)} games · {Math.round(r.winRate)}% wins
+                    </span>
+                  </span>
+                </li>
+              </Enter>
+            ))}
+          </ol>
+        </Shell>
+      )
+
+    case "top-opening":
+      return (
+        <Shell theme={t}>
+          {card.line && (
+            <p
+              aria-hidden="true"
+              className="font-display pointer-events-none absolute inset-0 break-words p-4 pt-20 text-[3.4rem] font-extrabold leading-[0.95] opacity-15"
+              style={{ fontStretch: "80%" }}
+            >
+              {`${card.line} `.repeat(4)}
+            </p>
+          )}
+          <div className="relative mt-auto">
+            <p className="text-lg font-bold">Your number one opening</p>
+            <p className="font-display text-5xl font-extrabold leading-none" style={{ fontStretch: "110%" }}>
+              {card.name}
+            </p>
+            <Enter delay={0.3}>
+              <Headline className="mt-5 text-xl">{card.headline}</Headline>
+              <div className="mt-6 flex gap-8">
+                <div>
+                  <StretchNumber value={card.games} className="text-5xl" />
+                  <p className="text-sm">games</p>
+                </div>
+                <div>
+                  <StretchNumber value={card.winRate} format={(n) => `${Math.round(n)}%`} className="text-5xl" />
+                  <p className="text-sm">won</p>
+                </div>
+              </div>
+            </Enter>
+          </div>
+        </Shell>
+      )
+
+    case "rating":
+      return (
+        <Shell theme={t}>
+          <p className="text-lg font-bold" style={{ color: t.accent }}>Your rating journey</p>
+          <p className="font-display mt-2 text-3xl font-extrabold opacity-85">
+            {fmt(card.start)} <span aria-hidden="true">→</span>
+          </p>
+          <StretchNumber value={card.end} maxRem={5.5} style={{ color: t.accent }} />
+          <Enter delay={0.3}>
+            <Sparkline points={card.points} color={t.accent} />
+            <Headline className="mt-4">{card.headline}</Headline>
+            <p className="mt-2 text-xl">{card.detail}</p>
+          </Enter>
+        </Shell>
+      )
+
+    case "when": {
+      const maxH = Math.max(...card.hours, 1)
+      const maxD = Math.max(...card.days.map((d) => d.games), 1)
+      return (
+        <Shell theme={t} footnote={card.footnote}>
+          <Headline>{card.headline}</Headline>
+          <Enter delay={0.2} className="mt-8">
+            <p className="mb-2 text-sm font-bold" style={{ color: t.accent }}>Hour of day</p>
+            <div className="flex h-28 items-end gap-[3px]" role="img" aria-label="Games by hour of day">
+              {card.hours.map((n, h) => (
+                <div key={h} className="flex-1 rounded-t-sm" style={{ height: `${(n / maxH) * 100}%`, minHeight: 2, background: h >= 20 || h < 6 ? t.accent : `${t.fg}66` }} />
+              ))}
+            </div>
+            <div className="mt-1 flex justify-between text-xs opacity-80">
+              <span>midnight</span><span>6 am</span><span>noon</span><span>6 pm</span>
+            </div>
+          </Enter>
+          <Enter delay={0.35} className="mt-8">
+            <p className="mb-2 text-sm font-bold" style={{ color: t.accent }}>Day of week</p>
+            <div className="flex h-24 items-end gap-2" role="img" aria-label="Games by day of week">
+              {card.days.map((d) => (
+                <div key={d.day} className="flex flex-1 flex-col items-center gap-1">
+                  <div className="w-full rounded-t-md" style={{ height: `${(d.games / maxD) * 80}px`, minHeight: 2, background: t.accent }} />
+                  <span className="text-xs">{d.day.slice(0, 3)}</span>
+                </div>
+              ))}
+            </div>
+          </Enter>
+        </Shell>
+      )
+    }
+
+    case "rival":
+      return (
+        <Shell theme={t} className="justify-center" footnote={card.footnote}>
+          <p className="text-lg font-bold" style={{ color: t.accent }}>Your rival</p>
+          <p className="font-display break-words text-5xl font-extrabold leading-none" style={{ fontStretch: "110%" }}>
+            {card.name}
+          </p>
+          <p className="font-display mt-6 font-extrabold leading-none" style={{ fontStretch: "120%", color: t.accent, fontSize: fitSize(card.record, 3.75) }}>
+            {card.record}
+          </p>
+          <p className="text-sm">wins – losses – draws</p>
+          <Enter delay={0.3}>
+            <Headline className="mt-6 text-xl">{card.headline}</Headline>
+            {card.detail && <p className="mt-3 text-lg">{card.detail}</p>}
+          </Enter>
+        </Shell>
+      )
+
+    case "scalp":
+      return (
+        <Shell theme={t} className="justify-center" footnote={card.footnote}>
+          <p className="text-lg font-bold">Your biggest scalp</p>
+          <StretchNumber value={card.rating} maxRem={6} />
+          <Enter delay={0.5}>
+            <Headline className="mt-4">{card.headline}</Headline>
+            <p className="mt-2 text-lg">Opponent: {card.opponent}</p>
+            {card.url && (
+              <div className="mt-8">
+                <ActionLink href={card.url} theme={t}>
+                  View the game <ExternalLink className="size-4" />
+                </ActionLink>
+              </div>
+            )}
+          </Enter>
+        </Shell>
+      )
+
+    case "streaks":
+      return (
+        <Shell theme={t} className="justify-center" footnote={card.footnote}>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <StretchNumber value={card.winStreak} maxRem={5} />
+              <p className="text-base font-bold">wins in a row</p>
+            </div>
+            <div>
+              <StretchNumber value={card.dayStreak} maxRem={5} />
+              <p className="text-base font-bold">days straight</p>
+            </div>
+          </div>
+          <Enter delay={0.5}>
+            <Headline className="mt-8">{card.headline}</Headline>
+            <p className="mt-2 text-xl">{card.detail}</p>
+          </Enter>
+        </Shell>
+      )
+
+    case "endings":
+      return (
+        <Shell theme={t} footnote={card.footnote}>
+          <p className="text-lg font-bold">How you win</p>
+          <Headline className="mt-2">{card.headline}</Headline>
+          <div className="mt-8">
+            <Bars theme={t} rows={card.rows.map((r) => ({ label: r.label, value: r.count, display: fmt(r.count) }))} />
+          </div>
+        </Shell>
+      )
+
+    case "personality":
+      return (
+        <Shell theme={t} className="justify-center">
+          <p className="text-lg font-bold" style={{ color: t.accent }}>Your chess personality</p>
+          <Enter>
+            <p className="font-display mt-2 text-5xl font-extrabold leading-none" style={{ fontStretch: "115%" }}>
+              {card.name}
+            </p>
+          </Enter>
+          <Enter delay={0.3}>
+            <Headline className="mt-6 text-xl font-normal">{card.tagline}</Headline>
+            <p className="mt-8 text-sm opacity-85">Why: {card.reason}</p>
+          </Enter>
+        </Shell>
+      )
+
+    case "bot-twin":
+      return (
+        <Shell theme={t}>
+          <p className="text-lg font-bold">Your Hamduk bot twin</p>
+          <Enter className="mt-4 flex items-center gap-4">
+            <div
+              aria-hidden="true"
+              className="font-display flex size-24 shrink-0 items-center justify-center rounded-full border-4 text-4xl font-extrabold"
+              style={{ borderColor: t.fg }}
+            >
+              {card.bot.name
+                .split(" ")
+                .map((w) => w[0])
+                .join("")
+                .slice(0, 2)}
+            </div>
+            <div>
+              <p className="font-display text-4xl font-extrabold leading-none" style={{ fontStretch: "110%" }}>
+                {card.bot.name}
+              </p>
+              <p className="mt-1 text-lg">
+                {card.bot.rating} · {card.bot.hometown}
+                {card.bot.tier === "plus" && (
+                  <span className="ml-2 rounded-full px-2 py-0.5 text-sm font-bold" style={{ background: t.fg, color: t.bg }}>
+                    Plus
+                  </span>
+                )}
+              </p>
+            </div>
+          </Enter>
+          <Enter delay={0.3}>
+            <Headline className="mt-8 text-xl">{card.headline}</Headline>
+          </Enter>
+          <div className="mt-auto flex flex-col gap-3">
+            <ActionLink href={card.playUrl} theme={t}>
+              Play {card.bot.name}
+            </ActionLink>
+            {card.warmUp && card.warmUpUrl && (
+              <ActionLink href={card.warmUpUrl} theme={t} variant="outline">
+                Warm up with {card.warmUp.name} (free)
+              </ActionLink>
+            )}
+          </div>
+        </Shell>
+      )
+
+    case "summary":
+      return (
+        <Shell theme={t} className="pt-20">
+          <Enter>
+            <SummaryCardFace summary={card.summary} compact />
+          </Enter>
+          <div className="mt-auto grid grid-cols-2 gap-3 pt-4">
+            <ActionButton onClick={actions.onDownload} theme={{ bg: "#000", fg: "#FFC20E", accent: "#FFC20E" }} disabled={actions.downloading}>
+              <Download className="size-4" /> {actions.downloading ? "Making…" : "Download"}
+            </ActionButton>
+            <ActionButton onClick={actions.onShare} theme={{ bg: "#000", fg: "#FFFFFF", accent: "#FFF" }} variant="outline">
+              <Share2 className="size-4" /> {actions.shareLabel}
+            </ActionButton>
+          </div>
+        </Shell>
+      )
+
+    case "outro":
+      return (
+        <Shell theme={t} className="justify-center">
+          <Enter>
+            <p className="font-display text-5xl font-extrabold leading-none" style={{ fontStretch: "115%", color: t.accent }}>
+              {card.headline}
+            </p>
+            <p className="mt-6 text-xl">{card.detail}</p>
+          </Enter>
+          <div className="mt-10 flex flex-col gap-3">
+            <ActionButton onClick={actions.onReview} theme={{ bg: "#000", fg: "#FFC20E", accent: "#FFC20E" }}>
+              <BookOpen className="size-4" /> See your Year in Review
+            </ActionButton>
+            <ActionLink href={card.playUrl} theme={t} variant="outline">
+              Play on Hamduk Chess
+            </ActionLink>
+            <ActionButton onClick={actions.onReplay} theme={t} variant="outline">
+              <RotateCcw className="size-4" /> Replay
+            </ActionButton>
+          </div>
+        </Shell>
+      )
+  }
+}

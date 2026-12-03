@@ -52,7 +52,8 @@ export function WrapPreview({ data, shareId, wrapMode = "simple", onReset }: Wra
   const [currentSlide, setCurrentSlide] = useState(0)
   const [progress, setProgress] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
-  const [isMuted, setIsMuted] = useState(false)
+  // Muted by default until the background track's licence is confirmed (plan §11.5).
+  const [isMuted, setIsMuted] = useState(true)
   const [mode, setMode] = useState<"simple" | "comprehensive">(wrapMode)
 
   const bgMusic = "https://8e9prkracgmwcsm9.public.blob.vercel-storage.com/prettyjohn1-spring-vlog_34sec-508391.mp3"

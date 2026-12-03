@@ -9,7 +9,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "demo:generate": "GENERATE_DEMO=1 vitest run lib/demo/demo.test.ts"
   },
   "dependencies": {
     "@emotion/is-prop-valid": "latest",

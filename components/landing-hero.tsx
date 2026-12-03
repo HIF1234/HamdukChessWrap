@@ -10,7 +10,7 @@ export function LandingHero() {
 
       <h1 className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter leading-[0.9]">
         YOUR YEAR IN <br />
-        <span className="text-gradient from-primary via-accent to-secondary">CHESS, WRAPPED.</span>
+        <span className="bg-linear-to-r bg-clip-text text-transparent from-primary via-accent to-secondary">CHESS, WRAPPED.</span>
       </h1>
 
       <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
