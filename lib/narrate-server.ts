@@ -10,9 +10,10 @@ type Thinking = NonNullable<NonNullable<GoogleLanguageModelOptions["thinkingConf
  * 15 s in all, so the time limits add up to less than that.
  */
 export const GEMINI_MODELS: { id: string; thinking: Thinking; timeoutMs: number }[] = [
-  { id: "gemini-3.8-flash", thinking: "low", timeoutMs: 5_000 },
-  { id: "gemini-3.5-flash-lite", thinking: "minimal", timeoutMs: 4_000 },
-  { id: "gemini-3.5-flash", thinking: "minimal", timeoutMs: 4_000 },
+  // Live check (4 December 2026): Flash-Lite answers in about 2 s; 3.8 Flash was slow or busy
+  // on this key, so it's left out.
+  { id: "gemini-3.5-flash-lite", thinking: "minimal", timeoutMs: 5_000 },
+  { id: "gemini-3.5-flash", thinking: "minimal", timeoutMs: 8_000 },
 ]
 
 type Candidate = { id: string; model: LanguageModel; timeoutMs: number; thinking?: Thinking }
