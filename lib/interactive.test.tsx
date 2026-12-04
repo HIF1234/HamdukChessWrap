@@ -115,16 +115,32 @@ describe("shared links and the status video", async () => {
   const demo = { ...(await loadDemoWrap()), isDemo: false }
   const { videoScenes } = await import("./share-video")
 
-  it("asks a friend about the owner, not about themselves", () => {
+  it("shows a friend the answers: no questions, puzzles already solved, nothing waits", () => {
     const cards = buildCards(demo, undefined, { friend: true })
-    const u = demo.player.username
-    expect(cards.find((c) => c.id === "games")!.ask!.question).toContain(`${u} played`)
-    expect(cards.find((c) => c.id === "top-openings")!.ask!.question).toContain(u)
-    expect(JSON.stringify(cards.find((c) => c.id === "your-move"))).toContain(`${u} has been here`)
-    const outro = cards.find((c) => c.id === "outro")!
-    expect(renderToString(<CardView card={outro} actions={actions()} />)).toContain("Make my wrap")
-    // The owner's own view is unchanged
+    expect(cards.some((c) => c.ask)).toBe(false)
+    expect(cards.some((c) => isInteractive(c))).toBe(false)
+    const finish = renderToString(<CardView card={cards.find((c) => c.id === "finish-it")!} actions={actions()} />)
+    expect(finish).toContain("They finished it with")
+    const move = renderToString(<CardView card={cards.find((c) => c.id === "your-move")!} actions={actions()} />)
+    expect(move).toContain("Their usual move")
+    expect(renderToString(<CardView card={cards.find((c) => c.id === "outro")!} actions={actions()} />)).toContain("Make my wrap")
+    // The owner still gets the questions
     expect(buildCards(demo).find((c) => c.id === "games")!.ask!.question).toContain("you played")
+  })
+
+  it("brings back the passport and White-or-Black cards", async () => {
+    const { countryOf, tenureOf } = await import("./cards")
+    expect(countryOf("NG")).toEqual({ flag: "🇳🇬", name: "Nigeria" })
+    expect(countryOf("XE")).toBeNull()
+    expect(countryOf(undefined)).toBeNull()
+    expect(tenureOf("5y 9m")).toBe("5 years")
+    expect(tenureOf("9m")).toBe("9 months")
+    const cards = buildCards(demo)
+    const passport = cards.find((c) => c.id === "passport")!
+    expect(JSON.stringify(passport)).toContain("Nigeria")
+    const colours = cards.find((c) => c.id === "colours")!
+    const html = renderToString(<CardView card={colours} actions={actions({ colours: "White" })} />)
+    expect(html).toMatch(/wins/)
   })
 
   it("makes video scenes from the story, ending with the link", () => {

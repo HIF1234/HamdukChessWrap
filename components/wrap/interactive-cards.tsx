@@ -62,7 +62,7 @@ export function AskView({ card, onAnswer }: { card: Card & { ask: NonNullable<Ca
 }
 
 /** After the answer: a badge on the revealed card. */
-export function Verdict({ right, guess, answer, theme, pidgin, friend }: { right: boolean; guess: string; answer: string; theme: CardTheme; pidgin?: boolean; friend?: boolean }) {
+export function Verdict({ right, guess, answer, theme, pidgin }: { right: boolean; guess: string; answer: string; theme: CardTheme; pidgin?: boolean }) {
   return (
     <Pop className="pointer-events-none mb-4 self-start">
       <p
@@ -72,12 +72,8 @@ export function Verdict({ right, guess, answer, theme, pidgin, friend }: { right
         {right ? <Check className="size-4" aria-hidden="true" /> : <X className="size-4" aria-hidden="true" />}
         {right
           ? pidgin
-            ? friend
-              ? "You sabi dem well!"
-              : "You sabi am!"
-            : friend
-              ? "You know them well."
-              : "You knew it."
+            ? "You sabi am!"
+            : "You knew it."
           : pidgin
             ? `You talk ${guess}. Na ${answer}.`
             : `You guessed ${guess}. It was ${answer}.`}
@@ -99,10 +95,12 @@ function Frame({ theme, kicker, children }: { theme: CardTheme; kicker: string; 
 }
 
 /** "What do you play here?": the position they reached most often, with them to move. */
-export function YourMoveView({ card, answer, onAnswer }: { card: Extract<Card, { id: "your-move" }>; answer?: string; onAnswer: (san: string) => void }) {
+export function YourMoveView({ card, answer: given, onAnswer }: { card: Extract<Card, { id: "your-move" }>; answer?: string; onAnswer: (san: string) => void }) {
   const t = card.theme
   const h = card.habit
   const top = h.moves[0]
+  // A shared link shows the answer straight away.
+  const answer = card.friend ? top.san : given
   const mine = answer ? h.moves.find((m) => m.san === answer) : undefined
   const marks: BoardMark[] = answer ? [{ from: top.from, to: top.to, tone: mine && mine.san === top.san ? "good" : "info" }] : []
   return (
@@ -121,16 +119,8 @@ export function YourMoveView({ card, answer, onAnswer }: { card: Extract<Card, {
           <p className="text-xl font-bold leading-snug">
             {card.friend
               ? card.pidgin
-                ? mine
-                  ? mine.san === top.san
-                    ? `Na so! ${top.san}, ${fmt(top.count)} out of ${fmt(h.times)} times. You sabi dem game.`
-                    : `${mine.san}: dem don play am ${fmt(mine.count)} times here. Dem usual na ${top.san} (${fmt(top.count)}).`
-                  : `${answer} go be new thing for dem. Dem usual na ${top.san}: ${fmt(top.count)} out of ${fmt(h.times)} times.`
-                : mine
-                  ? mine.san === top.san
-                    ? `Yes. ${top.san}, ${fmt(top.count)} of ${fmt(h.times)} times. You know their game.`
-                    : `${mine.san}: they've played that ${fmt(mine.count)} times here. Their usual is ${top.san} (${fmt(top.count)}).`
-                  : `${answer} would be new for them. Their usual is ${top.san}: ${fmt(top.count)} of ${fmt(h.times)} times.`
+                ? `Im usual move: ${top.san}, ${fmt(top.count)} out of ${fmt(h.times)} times.`
+                : `Their usual move: ${top.san}, ${fmt(top.count)} of ${fmt(h.times)} times.`
               : card.pidgin
               ? mine
                 ? mine.san === top.san
@@ -170,9 +160,11 @@ function played(fen: string, uci: string): string {
 }
 
 /** "Finish it": the position before their most recent checkmate. Two tries; then the mate plays out. */
-export function FinishItView({ card, answer, onAnswer }: { card: Extract<Card, { id: "finish-it" }>; answer?: string; onAnswer: (result: "hit" | "miss") => void }) {
+export function FinishItView({ card, answer: given, onAnswer }: { card: Extract<Card, { id: "finish-it" }>; answer?: string; onAnswer: (result: "hit" | "miss") => void }) {
   const t = card.theme
   const f = card.finisher
+  // A shared link shows the mate straight away.
+  const answer = card.friend ? "miss" : given
   const [misses, setMisses] = useState(0)
   const [last, setLast] = useState<{ from: string; to: string } | null>(null)
   const done = answer === "hit" || answer === "miss"
@@ -191,8 +183,8 @@ export function FinishItView({ card, answer, onAnswer }: { card: Extract<Card, {
       <h2 className="font-display relative mt-2 text-[1.7rem] font-extrabold leading-tight text-balance">{card.headline}</h2>
       <p className="relative mt-1 text-base opacity-80">
         {card.pidgin
-          ? `Against ${f.opponent}, ${date}. ${card.friend ? "Dem" : "You"} be ${f.color}. Mate in one.`
-          : `Against ${f.opponent}, ${date}. ${card.friend ? "They're" : "You're"} ${f.color}. Mate in one.`}
+          ? `Against ${f.opponent}, ${date}. ${card.friend ? "E" : "You"} be ${f.color}.${card.friend ? "" : " Mate in one."}`
+          : `Against ${f.opponent}, ${date}. ${card.friend ? "They're" : "You're"} ${f.color}.${card.friend ? "" : " Mate in one."}`}
       </p>
       <div className="relative mx-auto mt-4 w-full max-w-[min(22rem,46dvh)] shrink-0">
         <Board
@@ -220,12 +212,8 @@ export function FinishItView({ card, answer, onAnswer }: { card: Extract<Card, {
             <p className={cn("text-xl font-bold leading-snug")}>
               {card.friend
                 ? card.pidgin
-                  ? answer === "hit"
-                    ? "Checkmate! Your eye sharp."
-                    : `Na ${f.played}. Dem find am dat day.`
-                  : answer === "hit"
-                    ? "Checkmate. Sharp eyes."
-                    : `It was ${f.played}. They found it on the day.`
+                  ? `E finish am with ${f.played}. Checkmate! ♟️`
+                  : `They finished it with ${f.played}. Checkmate. ♟️`
                 : card.pidgin
                 ? answer === "hit"
                   ? "Checkmate! You still get am."

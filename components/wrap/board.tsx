@@ -13,9 +13,10 @@ import { cn } from "@/lib/utils"
 type PieceType = "p" | "n" | "b" | "r" | "q" | "k"
 const NAMES: Record<PieceType, string> = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" }
 
-export function Piece({ type, color, className }: { type: PieceType; color: "w" | "b"; className?: string }) {
+export function Piece({ type, color, className, outline }: { type: PieceType; color: "w" | "b"; className?: string; outline?: string }) {
   const fill = color === "w" ? "#FFFFFF" : "#141414"
-  const line = color === "w" ? "#141414" : "#141414"
+  // On a dark background a black piece needs a light outline to be seen.
+  const line = outline ?? "#141414"
   const detail = color === "w" ? "#141414" : "#FFFFFF"
   return (
     <svg viewBox="0 0 45 45" className={className} aria-hidden="true">

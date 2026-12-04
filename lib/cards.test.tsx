@@ -92,11 +92,13 @@ describe("cards", () => {
   it("the demo shows the full story", () => {
     expect(ids(buildCards(demo))).toEqual([
       "intro",
+      "passport",
       "games",
       "sound",
       "top-openings",
       "top-opening",
       "your-move",
+      "colours",
       "rating",
       "when",
       "rival",

@@ -7,6 +7,7 @@ import { StretchNumber, fitSize } from "./stretch-number"
 import { cn } from "@/lib/utils"
 import { AskView, FinishItView, Verdict, YourMoveView } from "./interactive-cards"
 import { Decor, MotifContext, useMotif, type Motif } from "./decor"
+import { Piece } from "./board"
 import { createContext, useContext, type ReactNode } from "react"
 
 const VerdictContext = createContext<ReactNode>(null)
@@ -14,7 +15,9 @@ const VerdictContext = createContext<ReactNode>(null)
 // One background pattern per card, so the story never looks the same twice in a row.
 const MOTIFS: Partial<Record<Card["id"], Motif>> = {
   intro: "kente",
+  passport: "dots",
   games: "rings",
+  colours: "fan",
   "hamduk-rank": "kente",
   sound: "bars",
   "top-openings": "fan",
@@ -235,6 +238,7 @@ export function SummaryCardFace({ summary, compact }: { summary: SummaryModel; c
 
 /** Cards that wait for the player: a question, or a board puzzle. */
 export function isInteractive(card: Card): boolean {
+  if (card.friend) return false // shared links: everything is already revealed
   return Boolean(card.ask) || card.id === "your-move" || card.id === "finish-it"
 }
 
@@ -242,7 +246,7 @@ export function CardView({ card, actions }: { card: Card; actions: CardActions }
   const answer = actions.answers?.[card.id]
   const answerWith = (value: string) => actions.onAnswer?.(card.id, value)
   if (card.ask && answer === undefined) return <AskView card={card as Card & { ask: NonNullable<Card["ask"]> }} onAnswer={answerWith} />
-  const verdict = card.ask && answer !== undefined ? <Verdict right={answer === card.ask.answer} guess={answer} answer={card.ask.answer} theme={card.theme} pidgin={card.pidgin} friend={card.friend} /> : null
+  const verdict = card.ask && answer !== undefined ? <Verdict right={answer === card.ask.answer} guess={answer} answer={card.ask.answer} theme={card.theme} pidgin={card.pidgin} /> : null
   return (
     <MotifContext.Provider value={MOTIFS[card.id]}>
       <VerdictContext.Provider value={verdict}>{CardBody({ card, actions, answer, answerWith })}</VerdictContext.Provider>
@@ -279,6 +283,64 @@ function CardBody({ card, actions, answer, answerWith }: { card: Card; actions: 
           <Enter delay={0.5}>
             <Headline className="mt-6">{card.headline}</Headline>
             {card.detail && <p className="mt-3 text-xl">{card.detail}</p>}
+          </Enter>
+        </Shell>
+      )
+
+    case "passport":
+      return (
+        <Shell theme={t} className="justify-center" footnote={card.detail}>
+          <p className="text-base font-bold uppercase tracking-[0.2em]" style={{ color: t.accent }}>
+            Your chess passport
+          </p>
+          <Enter delay={0.1}>
+            {card.flag && (
+              <p className="mt-4 text-[6.5rem] leading-none" role="img" aria-label={card.country}>
+                {card.flag}
+              </p>
+            )}
+            {card.country && <p className="font-display mt-3 text-4xl font-extrabold leading-tight">{card.country}</p>}
+          </Enter>
+          <Enter delay={0.35}>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {card.chessTitle && (
+                <span className="rounded-full bg-[#FFC20E] px-4 py-1.5 text-lg font-extrabold text-black">{card.chessTitle}</span>
+              )}
+              <span className="rounded-full px-4 py-1.5 text-lg font-bold" style={{ background: `${t.fg}22` }}>
+                {card.platform}
+              </span>
+              {card.tenure && (
+                <span className="rounded-full px-4 py-1.5 text-lg font-bold" style={{ background: `${t.fg}22` }}>
+                  Member for {card.tenure}
+                </span>
+              )}
+            </div>
+            <Headline className="mt-6">{card.headline}</Headline>
+          </Enter>
+        </Shell>
+      )
+
+    case "colours":
+      return (
+        <Shell theme={t} className="justify-center">
+          <p className="text-base font-bold uppercase tracking-[0.2em]">White or Black?</p>
+          <div className="mt-6 grid grid-cols-2 gap-4">
+            {([["w", card.white], ["b", card.black]] as const).map(([c, s], i) => (
+              <Enter key={c} delay={0.1 + i * 0.15}>
+                <div
+                  className="flex flex-col items-center rounded-3xl p-4 shadow-[0_10px_30px_rgba(0,0,0,0.2)]"
+                  style={{ background: c === "w" ? "#FFFFFF" : "#141414", color: c === "w" ? "#000" : "#FFF" }}
+                >
+                  <Piece type="k" color={c} outline={c === "b" ? "#FFFFFF" : undefined} className="h-20 w-20" />
+                  <StretchNumber value={s.winRate} format={(n) => `${Math.round(n)}%`} maxRem={3.2} />
+                  <p className="text-base font-bold">wins</p>
+                  <p className="text-sm opacity-75">{fmt(s.games)} games</p>
+                </div>
+              </Enter>
+            ))}
+          </div>
+          <Enter delay={0.5}>
+            <Headline className="mt-6">{card.headline}</Headline>
           </Enter>
         </Shell>
       )

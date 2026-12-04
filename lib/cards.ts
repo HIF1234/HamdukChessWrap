@@ -35,7 +35,7 @@ interface Base {
   footnote?: string
   /** The whole story in Nigerian Pidgin */
   pidgin?: boolean
-  /** Someone else's wrap, opened from a shared link: questions are about the owner */
+  /** Someone else's wrap, opened from a shared link: no questions, puzzles shown solved */
   friend?: boolean
   /** A question the player answers before the card reveals itself; the story waits for it. */
   ask?: { question: string; options: string[]; answer: string }
@@ -45,6 +45,24 @@ export type Card = Base &
   (
     | { id: "intro"; username: string; year: number; headline: string; isDemo: boolean }
     | { id: "games"; games: number; headline: string; detail?: string }
+    | {
+        id: "passport"
+        /** Emoji flag and English country name, when the profile has a real country */
+        flag?: string
+        country?: string
+        chessTitle?: string
+        /** e.g. "5 years" */
+        tenure?: string
+        platform: string
+        headline: string
+        detail?: string
+      }
+    | {
+        id: "colours"
+        white: { games: number; winRate: number }
+        black: { games: number; winRate: number }
+        headline: string
+      }
     | { id: "hamduk-rank"; rank: number; headline: string; profileUrl: string }
     | { id: "sound"; timeControl: TimeControl; share: number; headline: string; rows: { label: string; share: number }[] }
     | { id: "top-openings"; headline: string; rows: { name: string; games: number; winRate: number }[] }
@@ -191,6 +209,31 @@ export function summaryModel(data: ChessWrapData): SummaryModel {
   }
 }
 
+/** "NG" → 🇳🇬 and "Nigeria". Chess.com's made-up regions (XE, XX…) and anything odd get nothing. */
+export function countryOf(code?: string): { flag: string; name: string } | null {
+  const c = code?.trim().toUpperCase()
+  if (!c || !/^[A-Z]{2}$/.test(c) || c.startsWith("X") || c === "EU" || c === "UN") return null
+  let name = c
+  try {
+    name = new Intl.DisplayNames(["en"], { type: "region" }).of(c) ?? c
+  } catch {
+    // keep the code
+  }
+  if (name === c) return null
+  const flag = String.fromCodePoint(...[...c].map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65))
+  return { flag, name }
+}
+
+/** "5y 9m" → "5 years"; "9m" → "9 months". */
+export function tenureOf(accountAge?: string): string | null {
+  if (!accountAge) return null
+  const y = Number(accountAge.match(/(\d+)y/)?.[1] ?? 0)
+  const m = Number(accountAge.match(/(\d+)m/)?.[1] ?? 0)
+  if (y >= 1) return `${y} year${y === 1 ? "" : "s"}`
+  if (m >= 1) return `${m} month${m === 1 ? "" : "s"}`
+  return null
+}
+
 /** Stable shuffle, so the same wrap always shows its options in the same order. */
 function shuffled<T>(items: T[], seed: string): T[] {
   let h = 2166136261
@@ -266,8 +309,6 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
   const friend = Boolean(opts.friend) && !data.isDemo
   /** English or Pidgin */
   const say = (en: string, pg: string) => (pcm ? pg : en)
-  /** Same, for the owner or for a friend viewing a shared link */
-  const ask = (en: string, pg: string, enFriend: string, pgFriend: string) => (friend ? say(enFriend, pgFriend) : say(en, pg))
   const u = data.player.username
   const p = data.player
   const year = data.year || WRAP_YEAR
@@ -287,11 +328,40 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
     headline: data.isDemo
       ? say(`This is a sample wrap. Here's what ${year} on the board looks like.`, `Na sample wrap be dis. See how ${year} for board fit look.`)
       : friend
-        ? say(`${p.username}'s ${year} on the board. Think you know their chess?`, `${p.username} im ${year} for board. You think say you sabi im chess?`)
+        ? say(`${p.username}'s ${year} on the board.`, `${p.username} im ${year} for board.`)
         : roast
         ? say(`${p.username}, we watched your ${year}. Let's talk.`, `${p.username}, we don watch your ${year}. Make we talk.`)
         : say(`${p.username}, your ${year} on the board is ready.`, `${p.username}, your ${year} for board don ready.`),
   })
+
+  // Chess passport: where they play from, their title, how long they've been around
+  const place = countryOf(p.country)
+  const tenure = tenureOf(p.accountAge)
+  const site = platformName(data) === "Sample wrap" ? "Chess.com" : platformName(data)
+  if (place || tenure || p.title) {
+    const first = p.firstGameDate && !Number.isNaN(new Date(p.firstGameDate).getTime()) ? new Date(p.firstGameDate) : null
+    cards.push({
+      id: "passport",
+      title: "Your chess passport",
+      theme: THEMES.naija,
+      flag: place?.flag,
+      country: place?.name,
+      chessTitle: p.title || undefined,
+      tenure: tenure ?? undefined,
+      platform: site,
+      headline: tenure
+        ? roast
+          ? say(`${tenure} on ${site}. Long enough to know better.`, `${tenure} for ${site}. You for don sabi pass dis.`)
+          : say(`${tenure} on ${site}. That's loyalty.`, `${tenure} for ${site}. You don stay well well.`)
+        : say(`Playing on ${site}.`, `You dey play for ${site}.`),
+      detail: first
+        ? say(
+            `Your first game of ${year}: ${first.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`,
+            `Your first game for ${year}: ${first.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`,
+          )
+        : undefined,
+    })
+  }
 
   // 2. Games played
   if (p.totalGames > 0) {
@@ -311,12 +381,7 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       ask:
         p.totalGames >= 10
           ? {
-              question: ask(
-                `How many games do you think you played in ${year}?`,
-                `How many games you think say you play for ${year}?`,
-                `How many games do you think ${u} played in ${year}?`,
-                `How many games you think say ${u} play for ${year}?`,
-              ),
+              question: say(`How many games do you think you played in ${year}?`, `How many games you think say you play for ${year}?`),
               options: gamesGuessOptions(p.totalGames, `${p.username}-games`),
               answer: fmt(p.totalGames),
             }
@@ -374,7 +439,7 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       theme: THEMES.naija,
       headline: say("Your top openings", "Di openings wey you play pass"),
       ask: {
-        question: ask("Which opening did you play the most?", "Which opening you play pass?", `Which opening did ${u} play the most?`, `Which opening ${u} play pass?`),
+        question: say("Which opening did you play the most?", "Which opening you play pass?"),
         options: openingGuessOptions(
           families.map((o) => o.name),
           `${p.username}-openings`,
@@ -416,12 +481,36 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       title: "What do you play here?",
       theme: THEMES.night,
       habit,
-      headline: ask(
-        `You've been here ${fmt(habit.times)} times. What do you play?`,
-        `You don reach here ${fmt(habit.times)} times. Wetin you dey play?`,
-        `${u} has been here ${fmt(habit.times)} times. What do they play?`,
-        `${u} don reach here ${fmt(habit.times)} times. Wetin e dey play?`,
-      ),
+      headline: friend
+        ? say(`${u} reached this position ${fmt(habit.times)} times. Here's their move.`, `${u} reach dis position ${fmt(habit.times)} times. See im move.`)
+        : say(`You've been here ${fmt(habit.times)} times. What do you play?`, `You don reach here ${fmt(habit.times)} times. Wetin you dey play?`),
+    })
+  }
+
+  // White or Black: who wins more (≥ 10 games with each)
+  const white = data.colorStats.find((c) => c.color === "white")
+  const black = data.colorStats.find((c) => c.color === "black")
+  if (white && black && white.games >= 10 && black.games >= 10) {
+    const w = Math.round(white.winRate)
+    const b = Math.round(black.winRate)
+    const gap = Math.abs(w - b)
+    const better = w > b ? "White" : "Black"
+    cards.push({
+      id: "colours",
+      title: "White or Black",
+      theme: THEMES.danfo,
+      white: { games: white.games, winRate: w },
+      black: { games: black.games, winRate: b },
+      ask:
+        gap >= 3
+          ? { question: say("Do you win more with White or Black?", "Which colour you dey win pass with?"), options: ["White", "Black"], answer: better }
+          : undefined,
+      headline:
+        gap < 3
+          ? say(`Perfectly balanced: ${w}% wins with White, ${b}% with Black.`, `You balance well: ${w}% wins with White, ${b}% with Black.`)
+          : better === "White"
+            ? say(`White is your colour: ${w}% wins, against ${b}% with Black.`, `White na your colour: ${w}% wins, Black na ${b}%.`)
+            : say(`You're deadlier with Black: ${b}% wins, against ${w}% with White.`, `Black na your weapon: ${b}% wins, White na ${w}%.`),
     })
   }
 
@@ -483,7 +572,7 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       theme: THEMES.night,
       headline,
       ask: {
-        question: ask("When do you play the most?", "When you dey play pass?", `When does ${u} play the most?`, `When ${u} dey play pass?`),
+        question: say("When do you play the most?", "When you dey play pass?"),
         options: [...DAY_PARTS],
         answer: dayPartOf(h.mostActiveHour),
       },
@@ -511,7 +600,7 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
         const options = rivalOptions(data, rival.name)
         return options
           ? {
-              question: ask("Who did you play the most this year?", "Who you play pass dis year?", `Who did ${u} play the most this year?`, `Who ${u} play pass dis year?`),
+              question: say("Who did you play the most this year?", "Who you play pass dis year?"),
               options,
               answer: rival.name,
             }
@@ -562,7 +651,7 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       theme: THEMES.night,
       finisher,
       headline: friend
-        ? say(`${u} checkmated someone from here. Can you find the move?`, `${u} checkmate person from here. You fit find di move?`)
+        ? say(`${u} checkmated someone from here.`, `${u} checkmate person from here.`)
         : roast
           ? say("You found this once. Can you find it again?", "You find am before. You fit find am again?")
           : say("You checkmated someone from here. Find the move.", "You checkmate person from here. Find di move."),
@@ -703,5 +792,8 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
     playUrl: hamdukUrl("/", "outro"),
   })
 
-  return pcm || friend ? cards.map((c) => ({ ...c, pidgin: pcm || undefined, friend: friend || undefined })) : cards
+  // Someone opening a shared link sees the results straight away: no questions, puzzles shown solved.
+  return pcm || friend
+    ? cards.map((c) => ({ ...c, pidgin: pcm || undefined, friend: friend || undefined, ask: friend ? undefined : c.ask }))
+    : cards
 }
