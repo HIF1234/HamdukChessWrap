@@ -78,6 +78,33 @@ describe("Chess.com", () => {
     expect(res.profile).toMatchObject({ country: "US", title: "GM" })
   })
 
+  it("reads passport extras from the profile and the stats page, and survives a missing stats page", async () => {
+    const { impl } = chessComRoutes({
+      "https://api.chess.com/pub/player/hikaru": () =>
+        json({ country: "https://api.chess.com/pub/country/NG", status: "premium", league: "Crystal", followers: 12, is_streamer: false, avatar: "https://images.chesscomfiles.com/a.png", joined: 1389043258 }),
+      "https://api.chess.com/pub/player/hikaru/stats": () =>
+        json({
+          chess_blitz: { best: { rating: 1600 }, record: { win: 10, loss: 5, draw: 1 } },
+          chess_rapid: { best: { rating: 1700 }, record: { win: 3, loss: 2, draw: 0 } },
+          tactics: { highest: { rating: 2100 } },
+          puzzle_rush: { best: { score: 27 } },
+        }),
+    })
+    const res = await fetchChessComSeason("hikaru", 2026, undefined, impl)
+    expect(res.profile.extras).toMatchObject({
+      membership: "Premium member",
+      league: "Crystal",
+      followers: 12,
+      avatar: "https://images.chesscomfiles.com/a.png",
+      allTimeGames: 21,
+      bestEver: { rating: 1700, label: "Rapid" },
+      puzzleRating: 2100,
+      puzzleRace: { name: "Puzzle Rush", score: 27 },
+    })
+    const bare = await fetchChessComSeason("hikaru", 2026, undefined, chessComRoutes({ "https://api.chess.com/pub/player/hikaru/stats": () => new Response("", { status: 500 }) }).impl)
+    expect(bare.games.length).toBeGreaterThan(0)
+  })
+
   it("sorts games ascending even when the API hands them over out of order", async () => {
     const { impl } = chessComRoutes({
       "https://api.chess.com/pub/player/hikaru/games/2026/01": () => json({ games: [...chessComRaw].reverse() }),
@@ -128,10 +155,12 @@ describe("Lichess", () => {
     const body = Array.from({ length: LICHESS_MAX_GAMES }, () => line).join("\n") + "\n"
     const progress: number[] = []
     const { impl, calls } = fakeFetch({
-      "https://lichess.org/api/user/": () => json({ id: "thibault", createdAt: 1290415680000, profile: { flag: "FR" } }),
+      "https://lichess.org/api/user/": () =>
+        json({ id: "thibault", createdAt: 1290415680000, profile: { flag: "FR" }, patron: true, count: { all: 900 }, playTime: { total: 7200 }, perfs: { puzzle: { rating: 1800, games: 40 }, storm: { score: 33 } } }),
       "https://lichess.org/api/games/user/": () => new Response(body),
     })
     const res = await fetchLichessSeason("thibault", 2026, (p) => progress.push(p.gamesSoFar), impl)
+    expect(res.profile.extras).toMatchObject({ membership: "Lichess Patron", allTimeGames: 900, hoursAllTime: 2, puzzleRating: 1800, puzzleRace: { name: "Puzzle Storm", score: 33 } })
 
     expect(res.coverage.capped).toBe(true)
     expect(res.coverage.note).toMatch(/2,000/)

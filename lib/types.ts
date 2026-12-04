@@ -65,6 +65,8 @@ export interface PlayerStats {
   accountAge?: string
   country?: string
   title?: string
+  /** Profile extras for the chess passport card */
+  passport?: PassportExtras
   activeDays?: number
   mostActiveMonth?: string
   longestStreakDays?: number
@@ -410,4 +412,24 @@ export interface WrapConfig {
   // "simple" = short, curated, Spotify-Wrapped-style pass through the highlights.
   // "comprehensive" = every slide, same visual style, for players who want the full picture.
   wrapMode?: "simple" | "comprehensive"
+}
+
+export interface PassportExtras {
+  /** Chess.com profile photo (https only) */
+  avatar?: string
+  /** "Premium member", "Lichess Patron"… */
+  membership?: string
+  /** Chess.com league, e.g. "Legend" */
+  league?: string
+  followers?: number
+  streamer?: boolean
+  /** Every game on the account, not just this year */
+  allTimeGames?: number
+  /** Best rating ever, with its time control label */
+  bestEver?: { rating: number; label: string }
+  puzzleRating?: number
+  /** Puzzle Rush (Chess.com) or Puzzle Storm (Lichess) best score */
+  puzzleRace?: { name: string; score: number }
+  /** Lichess: all-time hours played */
+  hoursAllTime?: number
 }

@@ -289,33 +289,87 @@ function CardBody({ card, actions, answer, answerWith }: { card: Card; actions: 
 
     case "passport":
       return (
-        <Shell theme={t} className="justify-center" footnote={card.detail}>
+        <Shell theme={t} footnote={card.detail} className="pt-20">
           <p className="text-base font-bold uppercase tracking-[0.2em]" style={{ color: t.accent }}>
             Your chess passport
           </p>
-          <Enter delay={0.1}>
-            {card.flag && (
-              <p className="mt-4 text-[6.5rem] leading-none" role="img" aria-label={card.country}>
-                {card.flag}
+          <Enter delay={0.05}>
+            <div
+              className="relative mt-4 overflow-hidden rounded-3xl p-5 text-black shadow-[0_14px_40px_rgba(0,0,0,0.3)]"
+              style={{ background: "linear-gradient(160deg,#FFFDF5 0%,#F3EBD3 100%)" }}
+            >
+              {/* faint guilloche-style rings, like a real passport page */}
+              <svg aria-hidden="true" viewBox="0 0 200 200" className="pointer-events-none absolute -right-16 -top-16 size-56 opacity-[0.12]">
+                {[90, 78, 66, 54, 42, 30].map((r) => (
+                  <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="#008751" strokeWidth="2" strokeDasharray="3 5" />
+                ))}
+              </svg>
+              <p
+                className="font-display relative font-extrabold leading-tight [overflow-wrap:anywhere]"
+                style={{ fontStretch: "110%", fontSize: fitSize(card.username, 2) }}
+              >
+                {card.chessTitle && <span className="mr-2 rounded-md bg-[#E4572E] px-1.5 align-middle text-[0.6em] text-white">{card.chessTitle}</span>}
+                {card.username}
               </p>
-            )}
-            {card.country && <p className="font-display mt-3 text-4xl font-extrabold leading-tight">{card.country}</p>}
-          </Enter>
-          <Enter delay={0.35}>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {card.chessTitle && (
-                <span className="rounded-full bg-[#FFC20E] px-4 py-1.5 text-lg font-extrabold text-black">{card.chessTitle}</span>
-              )}
-              <span className="rounded-full px-4 py-1.5 text-lg font-bold" style={{ background: `${t.fg}22` }}>
-                {card.platform}
-              </span>
-              {card.tenure && (
-                <span className="rounded-full px-4 py-1.5 text-lg font-bold" style={{ background: `${t.fg}22` }}>
-                  Member for {card.tenure}
-                </span>
+              <div className="relative mt-3 flex items-center gap-4">
+                {card.avatar ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={card.avatar}
+                    alt=""
+                    width={72}
+                    height={72}
+                    referrerPolicy="no-referrer"
+                    className="size-18 shrink-0 rounded-2xl object-cover ring-4 ring-white"
+                    onError={(e) => (e.currentTarget.style.display = "none")}
+                  />
+                ) : (
+                  <span aria-hidden="true" className="grid size-18 shrink-0 place-items-center rounded-2xl bg-[#008751]/10 text-5xl">
+                    {card.flag ?? "♟️"}
+                  </span>
+                )}
+                <div className="min-w-0">
+                  {card.country && (
+                    <p className="text-lg font-bold">
+                      {card.avatar && card.flag ? `${card.flag} ` : ""}
+                      {card.country}
+                    </p>
+                  )}
+                  <p className="text-base opacity-75">
+                    {card.platform}
+                    {card.tenure ? ` · member for ${card.tenure}` : ""}
+                  </p>
+                </div>
+              </div>
+              {card.stamps.length > 0 && (
+                <ul className="relative mt-4 flex flex-wrap gap-2">
+                  {card.stamps.map((s, i) => (
+                    <li
+                      key={s}
+                      className="rounded-lg border-2 border-dashed px-2.5 py-1 text-sm font-extrabold uppercase tracking-wide"
+                      style={{ borderColor: ["#008751", "#9E1B4F", "#1D2A6E", "#E4572E"][i % 4], color: ["#008751", "#9E1B4F", "#1D2A6E", "#E4572E"][i % 4], rotate: `${[-3, 2, -1, 3][i % 4]}deg` }}
+                    >
+                      {s}
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
-            <Headline className="mt-6">{card.headline}</Headline>
+          </Enter>
+          {card.allTime.length > 0 && (
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {card.allTime.map((a, i) => (
+                <Enter key={a.label} delay={0.3 + i * 0.1}>
+                  <div className="h-full rounded-2xl px-4 py-3" style={{ background: `${t.fg}1A`, backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}>
+                    <p className="font-display text-3xl font-extrabold leading-none">{a.value}</p>
+                    <p className="mt-1 text-sm font-bold opacity-85">{a.label}</p>
+                  </div>
+                </Enter>
+              ))}
+            </div>
+          )}
+          <Enter delay={0.6}>
+            <Headline className="mt-5 text-[1.4rem]">{card.headline}</Headline>
           </Enter>
         </Shell>
       )

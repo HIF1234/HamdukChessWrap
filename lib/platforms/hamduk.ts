@@ -273,7 +273,11 @@ export function normalizeHamdukProfile(body: HamdukProfileResponse, year: number
 
   return {
     games: sortAscending(games),
-    profile: { country: p.country ?? undefined, joined: new Date(p.created_at) },
+    profile: {
+      country: p.country ?? undefined,
+      joined: new Date(p.created_at),
+      extras: { allTimeGames: p.games_played > 0 ? p.games_played : undefined },
+    },
     totals: { games: p.games_played, wins: p.wins, losses: p.losses, draws: p.draws, rating: p.rating },
     coverage: {
       source: "recent-sample",

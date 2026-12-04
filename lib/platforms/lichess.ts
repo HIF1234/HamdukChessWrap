@@ -167,6 +167,14 @@ export async function fetchLichessSeason(
     country: p.profile?.flag || p.profile?.country || undefined,
     title: p.title || undefined,
     joined: p.createdAt ? new Date(p.createdAt) : undefined,
+    extras: {
+      membership: p.patron ? "Lichess Patron" : undefined,
+      streamer: p.streamer ? true : undefined,
+      allTimeGames: typeof p.count?.all === "number" && p.count.all > 0 ? p.count.all : undefined,
+      hoursAllTime: typeof p.playTime?.total === "number" && p.playTime.total >= 3600 ? Math.round(p.playTime.total / 3600) : undefined,
+      puzzleRating: typeof p.perfs?.puzzle?.rating === "number" && (p.perfs.puzzle.games ?? 0) > 0 ? p.perfs.puzzle.rating : undefined,
+      puzzleRace: typeof p.perfs?.storm?.score === "number" && p.perfs.storm.score > 0 ? { name: "Puzzle Storm", score: p.perfs.storm.score } : undefined,
+    },
   }
 
   const { start, end } = seasonBounds(year)

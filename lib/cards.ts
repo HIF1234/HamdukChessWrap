@@ -54,6 +54,12 @@ export type Card = Base &
         /** e.g. "5 years" */
         tenure?: string
         platform: string
+        username: string
+        avatar?: string
+        /** Membership, league, streamer, followers: shown as stamps */
+        stamps: string[]
+        /** All-time numbers from the profile */
+        allTime: { label: string; value: string }[]
         headline: string
         detail?: string
       }
@@ -338,7 +344,22 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
   const place = countryOf(p.country)
   const tenure = tenureOf(p.accountAge)
   const site = platformName(data) === "Sample wrap" ? "Chess.com" : platformName(data)
-  if (place || tenure || p.title) {
+  const x = p.passport ?? {}
+  const stamps = [
+    x.membership,
+    x.league ? `${x.league} League` : undefined,
+    x.streamer ? "Streamer" : undefined,
+    x.followers ? `${fmt(x.followers)} follower${x.followers === 1 ? "" : "s"}` : undefined,
+  ].filter((s): s is string => Boolean(s))
+  const allTime = [
+    x.allTimeGames ? { label: "Games, all time", value: fmt(x.allTimeGames) } : null,
+    x.bestEver ? { label: `Best ever (${x.bestEver.label})`, value: fmt(x.bestEver.rating) } : null,
+    x.puzzleRating ? { label: "Puzzle rating peak", value: fmt(x.puzzleRating) } : null,
+    x.puzzleRace ? { label: `${x.puzzleRace.name} best`, value: fmt(x.puzzleRace.score) } : null,
+    x.hoursAllTime ? { label: say("Hours played, all time", "Hours wey you don play"), value: fmt(x.hoursAllTime) } : null,
+  ].filter((s): s is { label: string; value: string } => s !== null)
+  const avatar = x.avatar && !/user-image|noavatar/i.test(x.avatar) ? x.avatar : undefined
+  if (place || tenure || p.title || stamps.length || allTime.length) {
     const first = p.firstGameDate && !Number.isNaN(new Date(p.firstGameDate).getTime()) ? new Date(p.firstGameDate) : null
     cards.push({
       id: "passport",
@@ -349,6 +370,10 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       chessTitle: p.title || undefined,
       tenure: tenure ?? undefined,
       platform: site,
+      username: p.username,
+      avatar: data.isDemo ? undefined : avatar,
+      stamps,
+      allTime,
       headline: tenure
         ? roast
           ? say(`${tenure} on ${site}. Long enough to know better.`, `${tenure} for ${site}. You for don sabi pass dis.`)

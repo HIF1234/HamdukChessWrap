@@ -316,6 +316,7 @@ function calculatePlayerStats(
     accountAge,
     country: ctx.profile?.country,
     title: ctx.profile?.title,
+    passport: ctx.profile?.extras,
     activeDays: dayKeys.length,
     mostActiveMonth,
     longestStreakDays,

@@ -1,3 +1,5 @@
+import type { PassportExtras } from "../types"
+export type { PassportExtras }
 import type { ChessGame, DataCoverage, Platform, TimeControl } from "../types"
 
 export type PlatformErrorCode = "not-found" | "no-games" | "rate-limited" | "unavailable"
@@ -28,6 +30,8 @@ export interface PlayerProfile {
   country?: string
   title?: string
   joined?: Date
+  /** Extras for the chess passport card; every one is optional. */
+  extras?: PassportExtras
 }
 
 export interface PlatformFetchResult {

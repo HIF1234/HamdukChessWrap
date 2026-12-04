@@ -158,7 +158,20 @@ export function generateDemoWrap(): ChessWrapData {
     platform: "chess.com",
     year: DEMO_YEAR,
     narrationMode: "coach",
-    profile: { country: "NG", joined: new Date("2021-03-14T00:00:00Z") },
+    profile: {
+      country: "NG",
+      joined: new Date("2021-03-14T00:00:00Z"),
+      // Made-up passport extras so the sample shows the full card (no photo: it's not a real person)
+      extras: {
+        membership: "Premium member",
+        league: "Crystal",
+        followers: 214,
+        allTimeGames: 4120,
+        bestEver: { rating: 1588, label: "Blitz" },
+        puzzleRating: 1934,
+        puzzleRace: { name: "Puzzle Rush", score: 31 },
+      },
+    },
     coverage: {
       source: "full-season",
       gamesInSample: games.length,

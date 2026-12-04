@@ -10,6 +10,7 @@ import {
   plausibleDuration,
   sortAscending,
   timeControlFromSpeed,
+  type PassportExtras,
 } from "./shared"
 
 const API = "https://api.chess.com/pub/player"
@@ -151,6 +152,41 @@ export function seasonArchives(archives: string[], year: number, tzOffsetMinutes
   )
 }
 
+const STAT_LABELS: Record<string, string> = { chess_bullet: "Bullet", chess_blitz: "Blitz", chess_rapid: "Rapid", chess_daily: "Daily" }
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v) : undefined)
+
+/** Profile extras plus the stats page (all-time record, best ratings, puzzles). Never fails the wrap. */
+async function chessComExtras(p: any, user: string, fetchImpl: typeof fetch): Promise<PassportExtras> {
+  const extras: PassportExtras = {
+    avatar: typeof p.avatar === "string" && p.avatar.startsWith("https://") ? p.avatar : undefined,
+    membership: p.status === "premium" ? "Premium member" : undefined,
+    league: typeof p.league === "string" && p.league.length < 30 ? p.league : undefined,
+    followers: num(p.followers),
+    streamer: p.is_streamer === true || undefined,
+  }
+  try {
+    const s = (await getJson(`${API}/${user}/stats`, fetchImpl)).body
+    if (s && typeof s === "object") {
+      let games = 0
+      let best: PassportExtras["bestEver"]
+      for (const [key, label] of Object.entries(STAT_LABELS)) {
+        const r = s[key]?.record
+        if (r) games += (num(r.win) ?? 0) + (num(r.loss) ?? 0) + (num(r.draw) ?? 0)
+        const b = num(s[key]?.best?.rating)
+        if (b && (!best || b > best.rating)) best = { rating: b, label }
+      }
+      extras.allTimeGames = games || undefined
+      extras.bestEver = best
+      extras.puzzleRating = num(s.tactics?.highest?.rating)
+      const rush = num(s.puzzle_rush?.best?.score)
+      extras.puzzleRace = rush ? { name: "Puzzle Rush", score: rush } : undefined
+    }
+  } catch {
+    // the stats page is a nice-to-have
+  }
+  return extras
+}
+
 export async function fetchChessComSeason(
   username: string,
   year: number,
@@ -171,6 +207,7 @@ export async function fetchChessComSeason(
     country: typeof p.country === "string" ? p.country.split("/").pop()?.toUpperCase() : undefined,
     title: p.title || undefined,
     joined: p.joined ? new Date(p.joined * 1000) : undefined,
+    extras: await chessComExtras(p, user, fetchImpl),
   }
 
   const archivesRes = await getJson(`${API}/${user}/games/archives`, fetchImpl)
