@@ -66,7 +66,7 @@ describe("Year in Review", () => {
   it("Hamduk starter: chapters needing game records explain why", () => {
     const byId = Object.fromEntries(reviewChapters(hamduk).map((c) => [c.id, c]))
     expect(byId.openings.status).toBe("empty")
-    expect(byId.openings.note).toMatch(/full game records.*Hamduk Chess wraps/)
+    expect(byId.openings.note).toMatch(/full game records.*Hamduk starter wrap/)
     expect(byId.rating.status).toBe("empty")
     expect(byId.tactics.status).toBe("partial")
     expect(byId.activity.note).toBe(`From your last ${starter.games.length} games.`)

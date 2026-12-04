@@ -41,7 +41,7 @@ export function strongestFreeBot(): HamdukBot {
   return HAMDUK_BOTS.filter((b) => b.tier === "free").at(-1)!
 }
 
-export type HamdukPlacement = "bot_twin" | "outro" | "landing" | "coach_plan"
+export type HamdukPlacement = "bot_twin" | "outro" | "landing" | "coach_plan" | "no_games" | "invite"
 
 /** Every link into the play app carries UTM tags so we can see what the wrap brings in. */
 export function hamdukUrl(path: string, placement: HamdukPlacement, params: Record<string, string> = {}): string {

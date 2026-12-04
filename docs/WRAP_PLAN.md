@@ -435,13 +435,13 @@ Release order is built for December timing: **ship Phases 0–2 plus Hamduk Plan
 
 ---
 
-## 11. Decisions for Amisu
-1. **Plan B endpoint on the play platform:** build it? Who signs off on the privacy gate for school/club (kids') accounts?
-2. **Roast mode** for players linked to schools or guardians: allow, or coach mode only?
-3. **Season window:** 1 Jan – 31 Dec 2026 in the player's local time (recommended), generating from now until mid-January?
-4. **v0:** keep editing in v0, or move fully to Claude Code? (Pick one to avoid conflicting pushes.)
-5. **Music:** keep the background track? Confirm the licence of the file currently on Vercel Blob; otherwise default to no music.
-6. **Pidgin toggle** in the Wrap: yes or later?
+## 11. Decisions for Amisu (all decided, 4 December 2026)
+1. **Plan B endpoint:** built. Every public play profile gets a full wrap; bot games are left out.
+2. **Roast mode:** open to everyone. The wrap knows nothing about age or school; it checks the username exists and reads that account's public games, so every account is treated the same. Roast mode teases chess habits only (Terms §2).
+3. **Season window:** 1 January to 31 December in the player's local time.
+4. **v0:** scaffold only. All work now happens in Claude Code.
+5. **Music:** an original highlife-style loop generated in the browser (Web Audio): no file to download, no licence question. On by default, with a mute button that is remembered.
+6. **Pidgin toggle:** yes, for the AI Coach's take. The rest of the story stays in English.
 
 ---
 

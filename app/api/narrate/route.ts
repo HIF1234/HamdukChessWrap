@@ -38,7 +38,7 @@ export async function POST(request: Request) {
 
   try {
     const output = await narrate(digest)
-    return reply({ note: { ...output, mode: digest.mode, model: NARRATION_MODEL } })
+    return reply({ note: { ...output, mode: digest.mode, language: digest.language, model: NARRATION_MODEL } })
   } catch (error) {
     console.error("[narrate]", error instanceof Error ? error.message : error)
     return reply({ error: "unavailable" }, 503)

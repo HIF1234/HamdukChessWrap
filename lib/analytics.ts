@@ -8,6 +8,7 @@ type Events = {
   wrap_shared: { method: "web-share-image" | "web-share-link" | "copy-link"; demo: boolean }
   review_opened: { demo: boolean }
   hamduk_cta_clicked: { placement: string }
+  no_games_shown: { platform: string }
 }
 
 export function track<E extends keyof Events>(event: E, props: Events[E]) {

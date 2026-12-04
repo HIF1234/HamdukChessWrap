@@ -41,7 +41,7 @@ export function tcName(data: ChessWrapData, tc: TimeControl): string {
 }
 
 const isHamduk = (d: ChessWrapData) => d.player.platform === "hamduk"
-const HAMDUK_PGN_NOTE = "Hamduk Chess wraps get them once the full wrap endpoint ships."
+const HAMDUK_PGN_NOTE = "This is a Hamduk starter wrap. The full wrap needs public games against other players this year: play a few, then make your wrap again."
 
 export function sampleNote(data: ChessWrapData): string | undefined {
   return data.coverage.source === "recent-sample" ? `From your last ${data.coverage.gamesInSample} games.` : undefined

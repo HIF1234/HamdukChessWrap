@@ -302,7 +302,7 @@ export interface ChessWrapDataV2Fields {
   ecoSpread?: Record<"A" | "B" | "C" | "D" | "E", number>
   timeControlDetails?: TimeControlDetail[]
   /** AI coach's note (plan §7.5), written from aggregate stats. Missing when the AI was unavailable. */
-  coachNote?: { headline: string; lines: string[]; mode: "coach" | "roast"; model: string }
+  coachNote?: { headline: string; lines: string[]; mode: "coach" | "roast"; language?: CoachLanguage; model: string }
 }
 
 export interface DataCoverage {
@@ -367,6 +367,8 @@ export interface ChessWrapData extends ChessWrapDataV1Fields, ChessWrapDataV2Fie
   generatedAt: string
 }
 
+export type CoachLanguage = "english" | "pidgin"
+
 export interface WrapConfig {
   username: string
   platform: Platform
@@ -374,6 +376,8 @@ export interface WrapConfig {
   startDate?: Date
   endDate?: Date
   narrationMode?: "coach" | "roast" | "neutral"
+  /** Language of the AI coach's note */
+  language?: CoachLanguage
   // "simple" = short, curated, Spotify-Wrapped-style pass through the highlights.
   // "comprehensive" = every slide, same visual style, for players who want the full picture.
   wrapMode?: "simple" | "comprehensive"

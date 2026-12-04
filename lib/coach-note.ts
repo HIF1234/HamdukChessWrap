@@ -1,14 +1,14 @@
-import type { ChessWrapData } from "./types"
+import type { ChessWrapData, CoachLanguage } from "./types"
 import { narrationDigest } from "./narration"
 
 /** Browser side: ask /api/narrate for the coach's note. Null on any failure; the wrap carries on without it. */
 export async function fetchCoachNote(
   data: ChessWrapData,
-  mode: "coach" | "roast",
+  { mode, language = "english" }: { mode: "coach" | "roast"; language?: CoachLanguage },
   fetchImpl: typeof fetch = fetch,
   timeoutMs = 15_000,
 ): Promise<ChessWrapData["coachNote"] | null> {
-  const digest = narrationDigest(data, mode)
+  const digest = narrationDigest(data, mode, language)
   if (!digest) return null
   try {
     const res = await fetchImpl("/api/narrate", {

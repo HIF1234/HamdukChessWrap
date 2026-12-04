@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { ChessWrapData } from "./types"
+import type { ChessWrapData, CoachLanguage } from "./types"
 import { isKnownOpening, openingGroup } from "./openings"
 import { mainRatingStats } from "./wrap-selectors"
 import { personalityOf } from "./personality"
@@ -21,6 +21,7 @@ const rating = z.number().int().min(0).max(4000)
 
 export const NarrationDigest = z.object({
   mode: z.enum(["coach", "roast"]),
+  language: z.enum(["english", "pidgin"]),
   platform: z.enum(["Chess.com", "Lichess", "Hamduk Chess"]),
   year: z.number().int().min(2020).max(2100),
   coverage: z.enum(["full year", "recent games only"]),
@@ -56,7 +57,11 @@ export type CoachNote = z.infer<typeof CoachNoteSchema>
 const round1 = (n: number) => Math.round(n * 10) / 10
 
 /** Aggregates only. Opening names come from our own tables, never free text from a player. */
-export function narrationDigest(data: ChessWrapData, mode: "coach" | "roast"): NarrationDigest | null {
+export function narrationDigest(
+  data: ChessWrapData,
+  mode: "coach" | "roast",
+  language: CoachLanguage = "english",
+): NarrationDigest | null {
   const p = data.player
   if (data.isDemo || p.totalGames < 3) return null
   const main = mainRatingStats(data)
@@ -74,6 +79,7 @@ export function narrationDigest(data: ChessWrapData, mode: "coach" | "roast"): N
 
   return {
     mode,
+    language,
     platform: p.platform === "chess.com" ? "Chess.com" : p.platform === "lichess" ? "Lichess" : "Hamduk Chess",
     year: data.year,
     coverage: data.coverage.source === "full-season" ? "full year" : "recent games only",
@@ -117,9 +123,13 @@ You receive one JSON object of the player's season statistics. Write:
 - lines: exactly three short sentences (under 30 words each). Each one must be built on a specific number from the stats.
 
 Voice:
-- Warm, direct and specific, like a good club coach who has studied their games. Plain English a 12-year-old understands, with light Nigerian warmth ("Oya", "well done o") at most once. No full Pidgin.
+- Warm, direct and specific, like a good club coach who has studied their games.
 - Address the player as "you". You don't know their name or gender; never guess either.
 - Line 1: the standout of their year. Line 2: one honest pattern (a strength or a habit). Line 3: one concrete, doable goal for next year.
+
+Language:
+- "english": plain English a 12-year-old understands, with light Nigerian warmth ("Oya", "well done o") at most once.
+- "pidgin": everything in Nigerian Pidgin, the everyday kind friends text each other ("You don try well well", "e no easy", "make you no dull yourself"). Keep it easy to read for someone from anywhere in Nigeria. Keep numbers and chess words (opening names, blitz, rapid, checkmate, rating) exactly as given.
 
 Mode:
 - "coach": encouraging and practical.

@@ -4,10 +4,11 @@ import type React from "react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import type { WrapConfig, Platform } from "@/lib/types"
+import type { WrapConfig, Platform, CoachLanguage } from "@/lib/types"
 import { ChevronRight, Loader2, Search, Brain, Flame } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { WRAP_YEAR } from "@/lib/constants"
+import { unlockAudio } from "@/lib/music"
 
 const PLATFORMS: { id: Platform; label: string; tag?: string }[] = [
   { id: "chess.com", label: "Chess.com" },
@@ -26,18 +27,21 @@ export function UsernameInput({ onGenerate, isLoading, initial }: UsernameInputP
   const [username, setUsername] = useState(initial?.username ?? "")
   const [platform, setPlatform] = useState<Platform>(initial?.platform ?? "chess.com")
   const [narrationMode, setNarrationMode] = useState<"coach" | "roast">(initial?.narrationMode === "roast" ? "roast" : "coach")
-const handleSubmit = (e: React.FormEvent) => {
+  const [language, setLanguage] = useState<CoachLanguage>(initial?.language ?? "english")
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!username.trim()) return
-    onGenerate({ username: username.trim(), platform, year: WRAP_YEAR, narrationMode })
+    unlockAudio()
+    onGenerate({ username: username.trim(), platform, year: WRAP_YEAR, narrationMode, language })
   }
 
   return (
     <div className="w-full max-w-lg space-y-4">
-      <div className="flex justify-center gap-4 mb-4">
+      <div className="flex justify-center gap-4">
         <button
           type="button"
           onClick={() => setNarrationMode("coach")}
+          aria-pressed={narrationMode === "coach"}
           className={cn(
             "flex items-center gap-2 px-4 py-2 rounded-full border transition-all",
             narrationMode === "coach"
@@ -51,6 +55,7 @@ const handleSubmit = (e: React.FormEvent) => {
         <button
           type="button"
           onClick={() => setNarrationMode("roast")}
+          aria-pressed={narrationMode === "roast"}
           className={cn(
             "flex items-center gap-2 px-4 py-2 rounded-full border transition-all",
             narrationMode === "roast"
@@ -61,6 +66,24 @@ const handleSubmit = (e: React.FormEvent) => {
           <Flame className="w-4 h-4" />
           <span className="text-sm font-bold uppercase tracking-wider">Roast Mode</span>
         </button>
+      </div>
+
+      <div role="group" aria-label="Coach's take language" className="flex items-center justify-center gap-2 text-sm">
+        <span className="text-muted-foreground">Coach talks in</span>
+        {(["english", "pidgin"] as const).map((l) => (
+          <button
+            key={l}
+            type="button"
+            onClick={() => setLanguage(l)}
+            aria-pressed={language === l}
+            className={cn(
+              "min-h-9 rounded-full border px-3 font-bold transition-all",
+              language === l ? "border-primary bg-primary/15 text-foreground" : "border-border bg-muted text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {l === "english" ? "English" : "Pidgin"}
+          </button>
+        ))}
       </div>
 
       <div role="radiogroup" aria-label="Where do you play?" className="grid grid-cols-3 gap-2">

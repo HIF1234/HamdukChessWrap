@@ -6,6 +6,7 @@ import {
   type PlayerProfile,
   type ProgressFn,
   inSeason,
+  seasonBounds,
   plausibleDuration,
   sortAscending,
   timeControlFromSpeed,
@@ -136,6 +137,20 @@ async function getJson(url: string, fetchImpl: typeof fetch): Promise<{ status: 
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
+/**
+ * Monthly archives that can hold games from the season. Archives are by UTC month and the season
+ * is in local time: east of UTC (offset < 0, e.g. Lagos) the first hours of 1 January sit in the
+ * previous December's archive; west of it the last hours of 31 December sit in next January's.
+ */
+export function seasonArchives(archives: string[], year: number, tzOffsetMinutes: number): string[] {
+  return archives.filter(
+    (u) =>
+      u.includes(`/games/${year}/`) ||
+      (tzOffsetMinutes > 0 && u.endsWith(`/games/${year + 1}/01`)) ||
+      (tzOffsetMinutes < 0 && u.endsWith(`/games/${year - 1}/12`)),
+  )
+}
+
 export async function fetchChessComSeason(
   username: string,
   year: number,
@@ -161,7 +176,7 @@ export async function fetchChessComSeason(
   const archivesRes = await getJson(`${API}/${user}/games/archives`, fetchImpl)
   const archives: string[] = archivesRes.body?.archives ?? []
   // Include January of the next year: a game started late on 31 Dec can end on 1 Jan.
-  const wanted = archives.filter((u) => u.includes(`/games/${year}/`) || u.endsWith(`/games/${year + 1}/01`))
+  const wanted = seasonArchives(archives, year, seasonBounds(year).start.getTimezoneOffset())
 
   const games: ChessGame[] = []
   for (const url of wanted) {

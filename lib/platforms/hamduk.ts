@@ -7,7 +7,7 @@ import { type PlatformFetchResult, type ProgressFn, PlatformError, inSeason, pla
  *
  * Full wrap (plan §4.3): GET {play}/api/app/v1/wrap/{username}?year=&cursor= returns
  * every finished public game of the year with PGN, opening and rating change.
- * Until that endpoint is live (or if it fails), we fall back to the starter wrap.
+ * If it fails, or the player has no public human games this year, we fall back to the starter wrap.
  *
  * Starter wrap (plan §4.2): built from the public profile endpoint
  * GET https://play.chess.hamduk.com.ng/api/app/v1/profile/{username}

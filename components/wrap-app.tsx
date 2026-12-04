@@ -11,6 +11,7 @@ import dynamic from "next/dynamic"
 import { StoryPlayer, type ShareState } from "@/components/wrap/story-player"
 import { GenerationScreen } from "@/components/loading/generation-screen"
 import { HamdukPromo } from "@/components/landing/hamduk-promo"
+import { NoGames } from "@/components/no-games"
 import { track } from "@/lib/analytics"
 import type { EngineState } from "@/lib/review"
 
@@ -25,6 +26,7 @@ import { PlatformError, platformLabel, type FetchProgress } from "@/lib/platform
 import { isSharingEnabled, saveWrapWithRetry } from "@/lib/wrap-store"
 import { WRAP_YEAR } from "@/lib/constants"
 import { fetchCoachNote } from "@/lib/coach-note"
+import { unlockAudio } from "@/lib/music"
 
 /** Stockfish runs after the story is on screen; the save waits for it at most this long. */
 const ENGINE_TIMEOUT_MS = 45_000
@@ -33,7 +35,9 @@ function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T
   return Promise.race([promise, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))])
 }
 
-type View = "landing" | "generating" | "story" | "review"
+const year = (config: WrapConfig) => config.year || WRAP_YEAR
+
+type View = "landing" | "generating" | "story" | "review" | "no-games"
 
 export function WrapApp() {
   const [view, setView] = useState<View>("landing")
@@ -93,12 +97,12 @@ export function WrapApp() {
       const code = err instanceof PlatformError ? err.code : null
       if (code === "not-found" && config.platform === "hamduk") {
         setError(`No Hamduk Chess player called "${config.username}". Check the spelling or create a free account.`)
-      } else if (code === "no-games" && config.platform === "hamduk") {
-        setError(`"${config.username}" hasn't finished a game on Hamduk Chess yet. Play one and come back!`)
+      } else if (code === "no-games") {
+        // The account exists but has no games this year: point them at their first game.
+        setView("no-games")
+        return
       } else if (code === "not-found") {
         setError(`We couldn't find a ${where} account called "${config.username}". Check the spelling and try again.`)
-      } else if (code === "no-games") {
-        setError(`No games found for "${config.username}" on ${where} in ${year}. Play a few and come back!`)
       } else if (code === "rate-limited") {
         setError(`${where} is busy right now. Please try again in a minute.`)
       } else {
@@ -118,7 +122,7 @@ export function WrapApp() {
 
     // The coach's note and Stockfish run side by side, behind the story.
     const mode = config.narrationMode === "roast" ? "roast" : "coach"
-    const note = fetchCoachNote(generated.data, mode).then((coachNote) => {
+    const note = fetchCoachNote(generated.data, { mode, language: config.language }).then((coachNote) => {
       if (coachNote && myRun === run.current) setWrapData((d) => (d ? { ...d, coachNote } : d))
       return coachNote
     })
@@ -148,6 +152,10 @@ export function WrapApp() {
       setShareState("unavailable")
       toast.error("We couldn't save a share link, but your wrap is all here. You can still download your card.")
     }
+  }
+
+  if (view === "no-games" && pending) {
+    return <NoGames username={pending.username} platform={pending.platform} year={year(pending)} onBack={() => setView("landing")} />
   }
 
   if (view === "generating" && pending) {
@@ -190,7 +198,7 @@ export function WrapApp() {
         <section className="flex flex-col items-center text-center space-y-8 max-w-4xl mx-auto">
           <LandingHero />
           <UsernameInput onGenerate={handleGenerateWrap} isLoading={Boolean(legacyId)} initial={pending} />
-          <Link href="/w/demo" className="text-base font-bold text-primary underline underline-offset-4 hover:no-underline">
+          <Link href="/w/demo" onClick={unlockAudio} className="text-base font-bold text-primary underline underline-offset-4 hover:no-underline">
             See a sample wrap
           </Link>
 

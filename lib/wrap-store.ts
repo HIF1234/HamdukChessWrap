@@ -44,8 +44,6 @@ export async function saveWrap(username: string, platform: string, mode: string,
   return id
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
 /** Retries a few times with backoff; the wrap is already on screen, so this never blocks it. */
 export async function saveWrapWithRetry(
   username: string,
@@ -65,17 +63,6 @@ export async function saveWrapWithRetry(
     }
   }
   throw lastError
-}
-
-export async function getWrapById(id: string): Promise<{ data: ChessWrapData; narrationMode: string } | null> {
-  if (!UUID.test(id)) return null
-  const supabase = await getClient()
-  if (!supabase) return null
-  // get_chess_wrap returns one wrap by id (see supabase/migrations).
-  const { data: rows, error } = await supabase.rpc("get_chess_wrap", { wrap_id: id })
-  const data = Array.isArray(rows) ? rows[0] : rows
-  if (error || !data) return null
-  return { data: reviveWrap(data.data), narrationMode: data.narration_mode }
 }
 
 // ---------- reviving saved JSON ----------

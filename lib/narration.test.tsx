@@ -92,11 +92,11 @@ describe("POST /api/narrate", () => {
 describe("fetchCoachNote", () => {
   it("returns the note, or null on any failure without throwing", async () => {
     const ok = fakeFetch({ "/api/narrate": () => json({ note: { ...NOTE, mode: "coach", model: "m" } }) })
-    expect(await fetchCoachNote(lichess, "coach", ok.impl)).toMatchObject(NOTE)
-    expect(await fetchCoachNote(lichess, "coach", fakeFetch({ "/api/narrate": () => json({ error: "unavailable" }, 503) }).impl)).toBeNull()
-    expect(await fetchCoachNote(lichess, "coach", (async () => { throw new TypeError("offline") }) as typeof fetch)).toBeNull()
+    expect(await fetchCoachNote(lichess, { mode: "coach" }, ok.impl)).toMatchObject(NOTE)
+    expect(await fetchCoachNote(lichess, { mode: "coach" }, fakeFetch({ "/api/narrate": () => json({ error: "unavailable" }, 503) }).impl)).toBeNull()
+    expect(await fetchCoachNote(lichess, { mode: "coach" }, (async () => { throw new TypeError("offline") }) as typeof fetch)).toBeNull()
     const none = fakeFetch({})
-    expect(await fetchCoachNote(demo, "coach", none.impl)).toBeNull()
+    expect(await fetchCoachNote(demo, { mode: "coach" }, none.impl)).toBeNull()
     expect(none.calls).toEqual([])
   })
 })

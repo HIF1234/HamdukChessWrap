@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
-import { Pause, Play, X } from "lucide-react"
+import { Music, Pause, Play, VolumeX, X } from "lucide-react"
+import { isMusicPlaying, musicPreferred, setMusicPreferred, startMusic, stopMusic } from "@/lib/music"
 import { toast } from "sonner"
 import type { ChessWrapData } from "@/lib/types"
 import { buildCards, summaryModel } from "@/lib/cards"
@@ -44,6 +45,28 @@ export function StoryPlayer({ data, shareId, shareState, onClose, onOpenReview }
   const pngRef = useRef<File | null>(null)
 
   const card = cards[Math.min(index, cards.length - 1)]
+
+  // Background music: on unless the player turned it off. Browsers only allow it after a tap,
+  // so on a shared link it starts when they tap the music button.
+  const [music, setMusic] = useState(false)
+  useEffect(() => {
+    let live = true
+    if (musicPreferred()) void startMusic().then((ok) => live && setMusic(ok))
+    return () => {
+      live = false
+      stopMusic()
+    }
+  }, [])
+  const toggleMusic = async () => {
+    if (isMusicPlaying()) {
+      stopMusic()
+      setMusicPreferred(false)
+      setMusic(false)
+    } else {
+      setMusicPreferred(true)
+      setMusic(await startMusic())
+    }
+  }
 
   // Cards can be added while someone is watching (the coach's note, Stockfish results):
   // stay on the card they're on rather than on its old position.
@@ -250,6 +273,17 @@ export function StoryPlayer({ data, shareId, shareState, onClose, onOpenReview }
               {data.isDemo ? " · sample" : ""}
             </p>
             <div className="flex gap-1">
+              <button
+                type="button"
+                data-interactive=""
+                onClick={toggleMusic}
+                aria-label={music ? "Turn music off" : "Turn music on"}
+                aria-pressed={music}
+                className="flex size-11 items-center justify-center rounded-full outline-offset-2 focus-visible:outline-2"
+                style={{ outlineColor: card.theme.fg }}
+              >
+                {music ? <Music className="size-5" /> : <VolumeX className="size-5" />}
+              </button>
               <button
                 type="button"
                 data-interactive=""
