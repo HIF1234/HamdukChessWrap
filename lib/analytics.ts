@@ -5,7 +5,8 @@ type Events = {
   wrap_generated: { platform: string }
   wrap_card_viewed: { card: string; demo: boolean }
   summary_downloaded: { demo: boolean }
-  wrap_shared: { method: "web-share-image" | "web-share-link" | "copy-link"; demo: boolean }
+  wrap_shared: { method: "web-share-image" | "web-share-link" | "copy-link" | "video" | "video-download"; demo: boolean }
+  video_failed: { reason: string }
   review_opened: { demo: boolean }
   hamduk_cta_clicked: { placement: string }
   no_games_shown: { platform: string }

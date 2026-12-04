@@ -13,18 +13,28 @@ const W = 1080
 const H = 1920
 const BG = "#FFC20E" // Danfo yellow
 const FG = "#000000"
-const DISPLAY = '"Anybody Variable", "Arial Black", sans-serif'
-const BODY = '"Atkinson Hyperlegible Next Variable", Arial, sans-serif'
+export const DISPLAY = '"Anybody Variable", "Arial Black", sans-serif'
+export const BODY = '"Atkinson Hyperlegible Next Variable", Arial, sans-serif'
 
-type Ctx = CanvasRenderingContext2D & { fontStretch?: string }
+export type Ctx = CanvasRenderingContext2D & { fontStretch?: string }
 
-function setFont(ctx: Ctx, weight: number, size: number, family: string, stretch = "normal") {
+/** The Hamduk Chess logo, for the image and the video. Null if it can't load. */
+export function loadLogo(): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = "/hamduk-logo.png"
+  })
+}
+
+export function setFont(ctx: Ctx, weight: number, size: number, family: string, stretch = "normal") {
   ctx.font = `${weight} ${size}px ${family}`
   if ("fontStretch" in ctx) ctx.fontStretch = stretch
 }
 
 /** Shrinks text until it fits maxWidth (never below minSize), then draws it. */
-function fitText(ctx: Ctx, text: string, x: number, y: number, maxWidth: number, weight: number, size: number, family: string, stretch?: string, minSize = 28) {
+export function fitText(ctx: Ctx, text: string, x: number, y: number, maxWidth: number, weight: number, size: number, family: string, stretch?: string, minSize = 28) {
   let s = size
   setFont(ctx, weight, s, family, stretch)
   while (ctx.measureText(text).width > maxWidth && s > minSize) {
@@ -37,7 +47,7 @@ function fitText(ctx: Ctx, text: string, x: number, y: number, maxWidth: number,
   return s
 }
 
-async function ensureFonts() {
+export async function ensureFonts() {
   if (typeof document === "undefined" || !document.fonts) return
   await Promise.all([
     document.fonts.load(`800 120px ${DISPLAY}`),
@@ -109,10 +119,13 @@ export async function renderSummaryPng(model: SummaryModel): Promise<Blob> {
     })
   })
 
-  // Footer
+  // Footer: logo + "make yours"
+  const logo = await loadLogo()
+  const textX = logo ? M + 150 : M
+  if (logo) ctx.drawImage(logo, M, H - 230, 120, 120)
   setFont(ctx, 700, 38, BODY)
-  ctx.fillText(model.isDemo ? "Sample wrap: not a real player" : "Make yours at", M, H - 140)
-  fitText(ctx, "wrap.chess.hamduk.com.ng", M, H - 80, inner, 800, 48, DISPLAY, "expanded", 30)
+  ctx.fillText(model.isDemo ? "Sample wrap: not a real player" : "Make yours, free, at", textX, H - 180)
+  fitText(ctx, "wrap.chess.hamduk.com.ng", textX, H - 120, W - M - textX, 800, 48, DISPLAY, "expanded", 30)
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't create the image"))), "image/png"),

@@ -1,7 +1,7 @@
 "use client"
 
 import { motion, useReducedMotion } from "framer-motion"
-import { Download, ExternalLink, RotateCcw, Share2, BookOpen } from "lucide-react"
+import { Download, ExternalLink, RotateCcw, Share2, BookOpen, Clapperboard } from "lucide-react"
 import type { Card, CardTheme, SummaryModel } from "@/lib/cards"
 import { StretchNumber, fitSize } from "./stretch-number"
 import { cn } from "@/lib/utils"
@@ -39,6 +39,11 @@ export interface CardActions {
   /** "Share", or e.g. "Saving link…" while the wrap is being saved */
   shareLabel: string
   downloading?: boolean
+  /** Status video: shown when this browser can make one */
+  canVideo?: boolean
+  onShareVideo?: () => void
+  /** 0–1 while the video is being made; "ready" when made but not yet shared */
+  video?: number | "ready" | null
   /** Answers to the cards' questions and board puzzles, by card id */
   answers?: Record<string, string>
   onAnswer?: (cardId: string, answer: string) => void
@@ -221,7 +226,7 @@ export function CardView({ card, actions }: { card: Card; actions: CardActions }
   const answer = actions.answers?.[card.id]
   const answerWith = (value: string) => actions.onAnswer?.(card.id, value)
   if (card.ask && answer === undefined) return <AskView card={card as Card & { ask: NonNullable<Card["ask"]> }} onAnswer={answerWith} />
-  const verdict = card.ask && answer !== undefined ? <Verdict right={answer === card.ask.answer} guess={answer} answer={card.ask.answer} theme={card.theme} pidgin={card.pidgin} /> : null
+  const verdict = card.ask && answer !== undefined ? <Verdict right={answer === card.ask.answer} guess={answer} answer={card.ask.answer} theme={card.theme} pidgin={card.pidgin} friend={card.friend} /> : null
   return (
     <MotifContext.Provider value={MOTIFS[card.id]}>
       <VerdictContext.Provider value={verdict}>{CardBody({ card, actions, answer, answerWith })}</VerdictContext.Provider>
@@ -558,9 +563,25 @@ function CardBody({ card, actions, answer, answerWith }: { card: Card; actions: 
           <Enter>
             <SummaryCardFace summary={card.summary} compact />
           </Enter>
-          <div className="mt-auto grid grid-cols-2 gap-3 pt-4">
+          {actions.canVideo && (
+            <div className="mt-auto grid pt-4">
+              <ActionButton
+                onClick={() => actions.onShareVideo?.()}
+                theme={{ bg: "#000", fg: "#FFC20E", accent: "#FFC20E" }}
+                disabled={typeof actions.video === "number"}
+              >
+                <Clapperboard className="size-4" />
+                {typeof actions.video === "number"
+                  ? `Making your video… ${Math.round(actions.video * 100)}%`
+                  : actions.video === "ready"
+                    ? "Share your video"
+                    : "Share a video for your status"}
+              </ActionButton>
+            </div>
+          )}
+          <div className={cn("grid grid-cols-2 gap-3 pt-3", !actions.canVideo && "mt-auto pt-4")}>
             <ActionButton onClick={actions.onDownload} theme={{ bg: "#000", fg: "#FFC20E", accent: "#FFC20E" }} disabled={actions.downloading}>
-              <Download className="size-4" /> {actions.downloading ? "Making…" : "Download"}
+              <Download className="size-4" /> {actions.downloading ? "Making…" : "Save image"}
             </ActionButton>
             <ActionButton onClick={actions.onShare} theme={{ bg: "#000", fg: "#FFFFFF", accent: "#FFF" }} variant="outline">
               <Share2 className="size-4" /> {actions.shareLabel}
@@ -579,8 +600,17 @@ function CardBody({ card, actions, answer, answerWith }: { card: Card; actions: 
             <p className="mt-6 text-xl">{card.detail}</p>
           </Enter>
           <div className="mt-10 flex flex-col gap-3">
-            <ActionButton onClick={actions.onReview} theme={{ bg: "#000", fg: "#FFC20E", accent: "#FFC20E" }}>
-              <BookOpen className="size-4" /> See your Year in Review
+            {card.friend && (
+              <a
+                data-interactive=""
+                href="/"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#FFC20E] px-6 text-base font-bold text-black outline-offset-4 focus-visible:outline-2"
+              >
+                {card.pidgin ? "Make my own wrap" : "Make my wrap"}
+              </a>
+            )}
+            <ActionButton onClick={actions.onReview} theme={{ bg: "#000", fg: "#FFC20E", accent: "#FFC20E" }} variant={card.friend ? "outline" : "solid"}>
+              <BookOpen className="size-4" /> {card.friend ? "See their Year in Review" : "See your Year in Review"}
             </ActionButton>
             <ActionLink href={card.playUrl} theme={t} variant="outline">
               Play on Hamduk Chess

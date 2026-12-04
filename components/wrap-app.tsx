@@ -177,6 +177,7 @@ export function WrapApp() {
       if (myRun !== run.current) return
       setShareId(id)
       setShareState("ready")
+      import("@/lib/mine").then((m) => m.rememberMine(id))
       // The address bar now holds the shareable link; a refresh opens the saved wrap.
       const inReview = window.location.pathname.endsWith("/review") || new URLSearchParams(window.location.search).get("view") === "review"
       window.history.replaceState({}, "", `/w/${id}${inReview ? "/review" : ""}${window.location.hash}`)

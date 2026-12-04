@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { StoryPlayer } from "@/components/wrap/story-player"
 import { reviveWrap } from "@/lib/wrap-store"
 import { track } from "@/lib/analytics"
+import { isMine } from "@/lib/mine"
 
 const YearReview = dynamic(() => import("@/components/review/year-review").then((m) => m.YearReview), {
   ssr: false,
@@ -20,6 +21,9 @@ export function SharedWrap({ id, raw, initialView }: { id: string; raw: unknown;
   const router = useRouter()
   const data = useMemo(() => reviveWrap(raw), [raw])
   const [review, setReview] = useState(initialView === "review")
+  // Decided after load: the owner's device remembers the wraps it made.
+  const [audience, setAudience] = useState<"owner" | "friend" | null>(null)
+  useEffect(() => setAudience(isMine(id) ? "owner" : "friend"), [id])
 
   useEffect(() => {
     const onPop = () => setReview(isReviewPath())
@@ -33,8 +37,10 @@ export function SharedWrap({ id, raw, initialView }: { id: string; raw: unknown;
   }
 
   if (review) return <YearReview data={data} shareId={id} onBack={() => show(false)} />
+  if (!audience) return <div className="min-h-screen bg-[#FFC20E]" aria-busy="true" />
   return (
     <StoryPlayer
+      audience={audience}
       data={data}
       shareId={id}
       shareState="ready"

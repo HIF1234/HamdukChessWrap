@@ -8,7 +8,7 @@ import { toast } from "sonner"
 import type { ChessWrapData } from "@/lib/types"
 import { buildCards, summaryModel } from "@/lib/cards"
 import { renderSummaryPng, summaryFileName, downloadBlob } from "@/lib/summary-image"
-import { shareWrap } from "@/lib/share"
+import { shareLinkOf, shareText, shareWrap } from "@/lib/share"
 import { track, hamdukPlacement } from "@/lib/analytics"
 import { CardView, isInteractive, type CardActions } from "./card-views"
 
@@ -22,6 +22,8 @@ export type ShareState = "saving" | "ready" | "unavailable"
 interface StoryPlayerProps {
   data: ChessWrapData
   shareId: string | null
+  /** "friend": someone else's wrap from a shared link */
+  audience?: "owner" | "friend"
   shareState: ShareState
   onClose: () => void
   onOpenReview: () => void
@@ -32,8 +34,8 @@ interface StoryPlayerProps {
  * keyboard ← → space and Escape. Full screen on phones; a phone-sized frame on
  * a colour field on desktop.
  */
-export function StoryPlayer({ data, shareId, shareState, onClose, onOpenReview }: StoryPlayerProps) {
-  const cards = useMemo(() => buildCards(data), [data])
+export function StoryPlayer({ data, shareId, shareState, onClose, onOpenReview, audience = "owner" }: StoryPlayerProps) {
+  const cards = useMemo(() => buildCards(data, undefined, { friend: audience === "friend" }), [data, audience])
   const reduce = useReducedMotion()
   const duration = reduce ? REDUCED_MOTION_CARD_MS : CARD_MS
 
@@ -43,6 +45,9 @@ export function StoryPlayer({ data, shareId, shareState, onClose, onOpenReview }
   const [progress, setProgress] = useState(0)
   const [downloading, setDownloading] = useState(false)
   const pngRef = useRef<File | null>(null)
+  const videoRef = useRef<File | null>(null)
+  const [video, setVideo] = useState<number | "ready" | null>(null)
+  const [canVideo, setCanVideo] = useState(false)
 
   const card = cards[Math.min(index, cards.length - 1)]
 
@@ -183,9 +188,56 @@ export function StoryPlayer({ data, shareId, shareState, onClose, onOpenReview }
 
   useEffect(() => {
     pngRef.current = null
+    videoRef.current = null
+    setVideo(null)
   }, [data])
 
+  // Only check (and load) the video maker once the player reaches the summary.
+  const atSummary = card.id === "summary"
+  useEffect(() => {
+    if (!atSummary || canVideo) return
+    import("@/lib/share-video").then((m) => m.canMakeVideo()).then(setCanVideo, () => {})
+  }, [atSummary, canVideo])
+
+  const shareVideo = async () => {
+    try {
+      if (!videoRef.current) {
+        setVideo(0)
+        const { renderWrapVideo, videoScenes } = await import("@/lib/share-video")
+        const name = `chess-wrap-${data.year}-${data.player.username.replace(/[^a-z0-9_-]+/gi, "-").toLowerCase()}.mp4`
+        videoRef.current = await renderWrapVideo(videoScenes(cards, data.player.username, data.year), name, (p) => setVideo(p))
+      }
+      const file = videoRef.current
+      const url = shareLinkOf(data, shareId)
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], text: url ? `${shareText(data)} ${url}` : shareText(data) })
+          track("wrap_shared", { method: "video", demo })
+          setVideo(null)
+        } catch (error) {
+          const name = (error as DOMException)?.name
+          // The phone only allows sharing right after a tap: making the video took too long, so ask for one more tap.
+          if (name === "NotAllowedError") setVideo("ready")
+          else setVideo(name === "AbortError" ? "ready" : null)
+        }
+        return
+      }
+      downloadBlob(file, file.name)
+      toast("Video saved. Post it to your status from your gallery.")
+      track("wrap_shared", { method: "video-download", demo })
+      setVideo(null)
+    } catch (error) {
+      console.error(error)
+      track("video_failed", { reason: String((error as Error)?.message ?? error).slice(0, 80) })
+      toast.error("Couldn't make the video on this phone. Save the image instead.")
+      setVideo(null)
+    }
+  }
+
   const actions: CardActions = {
+    canVideo,
+    video,
+    onShareVideo: shareVideo,
     answers,
     onAnswer: (cardId, answer) => {
       setAnswers((a) => (a[cardId] === undefined ? { ...a, [cardId]: answer } : a))

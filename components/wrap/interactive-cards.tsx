@@ -62,7 +62,7 @@ export function AskView({ card, onAnswer }: { card: Card & { ask: NonNullable<Ca
 }
 
 /** After the answer: a badge on the revealed card. */
-export function Verdict({ right, guess, answer, theme, pidgin }: { right: boolean; guess: string; answer: string; theme: CardTheme; pidgin?: boolean }) {
+export function Verdict({ right, guess, answer, theme, pidgin, friend }: { right: boolean; guess: string; answer: string; theme: CardTheme; pidgin?: boolean; friend?: boolean }) {
   return (
     <Pop className="pointer-events-none mb-4 self-start">
       <p
@@ -72,8 +72,12 @@ export function Verdict({ right, guess, answer, theme, pidgin }: { right: boolea
         {right ? <Check className="size-4" aria-hidden="true" /> : <X className="size-4" aria-hidden="true" />}
         {right
           ? pidgin
-            ? "You sabi am!"
-            : "You knew it."
+            ? friend
+              ? "You sabi dem well!"
+              : "You sabi am!"
+            : friend
+              ? "You know them well."
+              : "You knew it."
           : pidgin
             ? `You talk ${guess}. Na ${answer}.`
             : `You guessed ${guess}. It was ${answer}.`}
@@ -106,8 +110,8 @@ export function YourMoveView({ card, answer, onAnswer }: { card: Extract<Card, {
       <h2 className="font-display relative mt-2 text-[1.7rem] font-extrabold leading-tight text-balance">{card.headline}</h2>
       <p className="relative mt-1 text-base opacity-80">
         {card.pidgin
-          ? `Move ${h.moveNumber}, you be ${h.color}. ${answer ? "" : "Tap piece, then tap square."}`
-          : `Move ${h.moveNumber}, you're ${h.color}. ${answer ? "" : "Tap a piece, then a square."}`}
+          ? `Move ${h.moveNumber}, ${card.friend ? "dem" : "you"} be ${h.color}. ${answer ? "" : "Tap piece, then tap square."}`
+          : `Move ${h.moveNumber}, ${card.friend ? "they're" : "you're"} ${h.color}. ${answer ? "" : "Tap a piece, then a square."}`}
       </p>
       <div className="relative mx-auto mt-4 w-full max-w-[22rem]">
         <Board fen={answer ? played(h.fen, top.from + top.to) : h.fen} orientation={h.color} onMove={(m) => onAnswer(m.san)} disabled={Boolean(answer)} marks={marks} />
@@ -115,7 +119,19 @@ export function YourMoveView({ card, answer, onAnswer }: { card: Extract<Card, {
       {answer && (
         <Pop className="relative mt-4" delay={0.1}>
           <p className="text-xl font-bold leading-snug">
-            {card.pidgin
+            {card.friend
+              ? card.pidgin
+                ? mine
+                  ? mine.san === top.san
+                    ? `Na so! ${top.san}, ${fmt(top.count)} out of ${fmt(h.times)} times. You sabi dem game.`
+                    : `${mine.san}: dem don play am ${fmt(mine.count)} times here. Dem usual na ${top.san} (${fmt(top.count)}).`
+                  : `${answer} go be new thing for dem. Dem usual na ${top.san}: ${fmt(top.count)} out of ${fmt(h.times)} times.`
+                : mine
+                  ? mine.san === top.san
+                    ? `Yes. ${top.san}, ${fmt(top.count)} of ${fmt(h.times)} times. You know their game.`
+                    : `${mine.san}: they've played that ${fmt(mine.count)} times here. Their usual is ${top.san} (${fmt(top.count)}).`
+                  : `${answer} would be new for them. Their usual is ${top.san}: ${fmt(top.count)} of ${fmt(h.times)} times.`
+              : card.pidgin
               ? mine
                 ? mine.san === top.san
                   ? `Na so! ${top.san}, ${fmt(top.count)} out of ${fmt(h.times)} times. E don enter your body.`
@@ -174,7 +190,9 @@ export function FinishItView({ card, answer, onAnswer }: { card: Extract<Card, {
     <Frame theme={t} kicker="Finish it">
       <h2 className="font-display relative mt-2 text-[1.7rem] font-extrabold leading-tight text-balance">{card.headline}</h2>
       <p className="relative mt-1 text-base opacity-80">
-        {card.pidgin ? `Against ${f.opponent}, ${date}. You be ${f.color}. Mate in one.` : `Against ${f.opponent}, ${date}. You're ${f.color}. Mate in one.`}
+        {card.pidgin
+          ? `Against ${f.opponent}, ${date}. ${card.friend ? "Dem" : "You"} be ${f.color}. Mate in one.`
+          : `Against ${f.opponent}, ${date}. ${card.friend ? "They're" : "You're"} ${f.color}. Mate in one.`}
       </p>
       <div className="relative mx-auto mt-4 w-full max-w-[22rem]">
         <Board
@@ -200,7 +218,15 @@ export function FinishItView({ card, answer, onAnswer }: { card: Extract<Card, {
         {done && (
           <Pop>
             <p className={cn("text-xl font-bold leading-snug")}>
-              {card.pidgin
+              {card.friend
+                ? card.pidgin
+                  ? answer === "hit"
+                    ? "Checkmate! Your eye sharp."
+                    : `Na ${f.played}. Dem find am dat day.`
+                  : answer === "hit"
+                    ? "Checkmate. Sharp eyes."
+                    : `It was ${f.played}. They found it on the day.`
+                : card.pidgin
                 ? answer === "hit"
                   ? "Checkmate! You still get am."
                   : `Na ${f.played}. You find am dat day, na im matter.`

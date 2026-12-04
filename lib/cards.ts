@@ -35,6 +35,8 @@ interface Base {
   footnote?: string
   /** The whole story in Nigerian Pidgin */
   pidgin?: boolean
+  /** Someone else's wrap, opened from a shared link: questions are about the owner */
+  friend?: boolean
   /** A question the player answers before the card reveals itself; the story waits for it. */
   ask?: { question: string; options: string[]; answer: string }
 }
@@ -258,11 +260,15 @@ export function languageOf(data: ChessWrapData) {
   return data.language ?? data.coachNote?.language ?? "english"
 }
 
-export function buildCards(data: ChessWrapData, narration: Narration = narrationOf(data)): Card[] {
+export function buildCards(data: ChessWrapData, narration: Narration = narrationOf(data), opts: { friend?: boolean } = {}): Card[] {
   const roast = narration === "roast"
   const pcm = languageOf(data) === "pidgin"
+  const friend = Boolean(opts.friend) && !data.isDemo
   /** English or Pidgin */
   const say = (en: string, pg: string) => (pcm ? pg : en)
+  /** Same, for the owner or for a friend viewing a shared link */
+  const ask = (en: string, pg: string, enFriend: string, pgFriend: string) => (friend ? say(enFriend, pgFriend) : say(en, pg))
+  const u = data.player.username
   const p = data.player
   const year = data.year || WRAP_YEAR
   const sampleNote =
@@ -280,7 +286,9 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
     isDemo: Boolean(data.isDemo),
     headline: data.isDemo
       ? say(`This is a sample wrap. Here's what ${year} on the board looks like.`, `Na sample wrap be dis. See how ${year} for board fit look.`)
-      : roast
+      : friend
+        ? say(`${p.username}'s ${year} on the board. Think you know their chess?`, `${p.username} im ${year} for board. You think say you sabi im chess?`)
+        : roast
         ? say(`${p.username}, we watched your ${year}. Let's talk.`, `${p.username}, we don watch your ${year}. Make we talk.`)
         : say(`${p.username}, your ${year} on the board is ready.`, `${p.username}, your ${year} for board don ready.`),
   })
@@ -303,7 +311,12 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       ask:
         p.totalGames >= 10
           ? {
-              question: say(`How many games do you think you played in ${year}?`, `How many games you think say you play for ${year}?`),
+              question: ask(
+                `How many games do you think you played in ${year}?`,
+                `How many games you think say you play for ${year}?`,
+                `How many games do you think ${u} played in ${year}?`,
+                `How many games you think say ${u} play for ${year}?`,
+              ),
               options: gamesGuessOptions(p.totalGames, `${p.username}-games`),
               answer: fmt(p.totalGames),
             }
@@ -361,7 +374,7 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       theme: THEMES.naija,
       headline: say("Your top openings", "Di openings wey you play pass"),
       ask: {
-        question: say("Which opening did you play the most?", "Which opening you play pass?"),
+        question: ask("Which opening did you play the most?", "Which opening you play pass?", `Which opening did ${u} play the most?`, `Which opening ${u} play pass?`),
         options: openingGuessOptions(
           families.map((o) => o.name),
           `${p.username}-openings`,
@@ -403,7 +416,12 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       title: "What do you play here?",
       theme: THEMES.night,
       habit,
-      headline: say(`You've been here ${fmt(habit.times)} times. What do you play?`, `You don reach here ${fmt(habit.times)} times. Wetin you dey play?`),
+      headline: ask(
+        `You've been here ${fmt(habit.times)} times. What do you play?`,
+        `You don reach here ${fmt(habit.times)} times. Wetin you dey play?`,
+        `${u} has been here ${fmt(habit.times)} times. What do they play?`,
+        `${u} don reach here ${fmt(habit.times)} times. Wetin e dey play?`,
+      ),
     })
   }
 
@@ -460,7 +478,7 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       theme: THEMES.night,
       headline,
       ask: {
-        question: say("When do you play the most?", "When you dey play pass?"),
+        question: ask("When do you play the most?", "When you dey play pass?", `When does ${u} play the most?`, `When ${u} dey play pass?`),
         options: [...DAY_PARTS],
         answer: busiestDayPart(hours),
       },
@@ -486,7 +504,13 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       record: `${rival.wins}–${rival.losses}–${rival.draws}`,
       ask: (() => {
         const options = rivalOptions(data, rival.name)
-        return options ? { question: say("Who did you play the most this year?", "Who you play pass dis year?"), options, answer: rival.name } : undefined
+        return options
+          ? {
+              question: ask("Who did you play the most this year?", "Who you play pass dis year?", `Who did ${u} play the most this year?`, `Who ${u} play pass dis year?`),
+              options,
+              answer: rival.name,
+            }
+          : undefined
       })(),
       headline: say(
         `Your rival: ${rival.name}. ${fmt(rival.games)} games, ${rival.wins}–${rival.losses}–${rival.draws}.`,
@@ -532,9 +556,11 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       title: "Finish it",
       theme: THEMES.night,
       finisher,
-      headline: roast
-        ? say("You found this once. Can you find it again?", "You find am before. You fit find am again?")
-        : say("You checkmated someone from here. Find the move.", "You checkmate person from here. Find di move."),
+      headline: friend
+        ? say(`${u} checkmated someone from here. Can you find the move?`, `${u} checkmate person from here. You fit find di move?`)
+        : roast
+          ? say("You found this once. Can you find it again?", "You find am before. You fit find am again?")
+          : say("You checkmated someone from here. Find the move.", "You checkmate person from here. Find di move."),
     })
   }
 
@@ -656,8 +682,13 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
     id: "outro",
     title: "That's the short version",
     theme: THEMES.night,
-    headline: say("That's the short version.", "Na di short version be dat."),
-    detail: hamdukPlayer
+    headline: friend ? say("Now it's your turn.", "Now na your turn.") : say("That's the short version.", "Na di short version be dat."),
+    detail: friend
+      ? say(
+          "Make your own wrap in a minute. Chess.com, Lichess or Hamduk Chess. Free.",
+          "Make your own wrap for one minute. Chess.com, Lichess or Hamduk Chess. Free.",
+        )
+      : hamdukPlayer
       ? data.coverage.source === "recent-sample"
         ? say("Your full Hamduk wrap unlocks as you play more. Play your next game.", "Your full Hamduk wrap go open as you dey play more. Play your next game.")
         : say("Same time next year? Your next game is one tap away.", "Same time next year? Your next game dey one tap away.")
@@ -668,5 +699,5 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
     playUrl: hamdukUrl("/", "outro"),
   })
 
-  return pcm ? cards.map((c) => ({ ...c, pidgin: true })) : cards
+  return pcm || friend ? cards.map((c) => ({ ...c, pidgin: pcm || undefined, friend: friend || undefined })) : cards
 }

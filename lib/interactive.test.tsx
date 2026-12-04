@@ -109,3 +109,28 @@ describe("extras", async () => {
     expect(JSON.stringify(buildCards({ ...demo, isDemo: false }))).not.toContain("siddon")
   })
 })
+
+describe("shared links and the status video", async () => {
+  const demo = { ...(await loadDemoWrap()), isDemo: false }
+  const { videoScenes } = await import("./share-video")
+
+  it("asks a friend about the owner, not about themselves", () => {
+    const cards = buildCards(demo, undefined, { friend: true })
+    const u = demo.player.username
+    expect(cards.find((c) => c.id === "games")!.ask!.question).toContain(`${u} played`)
+    expect(cards.find((c) => c.id === "top-openings")!.ask!.question).toContain(u)
+    expect(JSON.stringify(cards.find((c) => c.id === "your-move"))).toContain(`${u} has been here`)
+    const outro = cards.find((c) => c.id === "outro")!
+    expect(renderToString(<CardView card={outro} actions={actions()} />)).toContain("Make my wrap")
+    // The owner's own view is unchanged
+    expect(buildCards(demo).find((c) => c.id === "games")!.ask!.question).toContain("you played")
+  })
+
+  it("makes video scenes from the story, ending with the link", () => {
+    const scenes = videoScenes(buildCards(demo), demo.player.username, demo.year)
+    expect(scenes.length).toBeGreaterThanOrEqual(4)
+    expect(scenes[0].big).toBe(demo.player.username)
+    expect(scenes.at(-1)!.url).toBe(true)
+    expect(scenes.every((s) => s.big && !/undefined|NaN/.test(s.big + (s.line ?? "")))).toBe(true)
+  })
+})

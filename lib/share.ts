@@ -14,7 +14,7 @@ export function shareLinkOf(data: ChessWrapData, shareId: string | null): string
   return null
 }
 
-function shareText(data: ChessWrapData): string {
+export function shareText(data: ChessWrapData): string {
   if (data.isDemo) return `See what a Chess Wrap ${WRAP_YEAR} looks like.`
   return `I played ${data.player.totalGames.toLocaleString("en-US")} games in ${WRAP_YEAR} with a ${Math.round(data.player.winRate)}% win rate. Here's my Chess Wrap.`
 }
