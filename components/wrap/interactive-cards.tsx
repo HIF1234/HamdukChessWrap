@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useMemo, useState, type ReactNode } from "react"
+import { Chess } from "chess.js"
 import { motion, useReducedMotion } from "framer-motion"
 import { Check, ExternalLink, X } from "lucide-react"
 import type { Card, CardTheme } from "@/lib/cards"
@@ -34,7 +35,7 @@ export function AskView({ card, onAnswer }: { card: Card & { ask: NonNullable<Ca
       </div>
       <Pop>
         <p className="text-base font-bold uppercase tracking-[0.2em]" style={{ color: t.accent }}>
-          Quick question
+          {card.pidgin ? "Quick question o" : "Quick question"}
         </p>
         <h2 className="font-display mt-3 text-[2.1rem] font-extrabold leading-[1.05] text-balance" style={{ fontStretch: "110%" }}>
           {card.ask.question}
@@ -55,13 +56,13 @@ export function AskView({ card, onAnswer }: { card: Card & { ask: NonNullable<Ca
           </Pop>
         ))}
       </div>
-      <p className="mt-6 text-sm opacity-75">Tap an answer to see the truth.</p>
+      <p className="mt-6 text-sm opacity-75">{card.pidgin ? "Tap answer make you see di truth." : "Tap an answer to see the truth."}</p>
     </div>
   )
 }
 
 /** After the answer: a badge on the revealed card. */
-export function Verdict({ right, guess, theme }: { right: boolean; guess: string; theme: CardTheme }) {
+export function Verdict({ right, guess, answer, theme, pidgin }: { right: boolean; guess: string; answer: string; theme: CardTheme; pidgin?: boolean }) {
   return (
     <Pop className="pointer-events-none mb-4 self-start">
       <p
@@ -69,7 +70,13 @@ export function Verdict({ right, guess, theme }: { right: boolean; guess: string
         style={right ? { background: "#008751", color: "#fff" } : { background: theme.fg, color: theme.bg }}
       >
         {right ? <Check className="size-4" aria-hidden="true" /> : <X className="size-4" aria-hidden="true" />}
-        {right ? "You knew it." : `You guessed ${guess}.`}
+        {right
+          ? pidgin
+            ? "You sabi am!"
+            : "You knew it."
+          : pidgin
+            ? `You talk ${guess}. Na ${answer}.`
+            : `You guessed ${guess}. It was ${answer}.`}
       </p>
     </Pop>
   )
@@ -98,19 +105,27 @@ export function YourMoveView({ card, answer, onAnswer }: { card: Extract<Card, {
     <Frame theme={t} kicker="Your move">
       <h2 className="font-display relative mt-2 text-[1.7rem] font-extrabold leading-tight text-balance">{card.headline}</h2>
       <p className="relative mt-1 text-base opacity-80">
-        Move {h.moveNumber}, you&apos;re {h.color}. {answer ? "" : "Tap a piece, then a square."}
+        {card.pidgin
+          ? `Move ${h.moveNumber}, you be ${h.color}. ${answer ? "" : "Tap piece, then tap square."}`
+          : `Move ${h.moveNumber}, you're ${h.color}. ${answer ? "" : "Tap a piece, then a square."}`}
       </p>
       <div className="relative mx-auto mt-4 w-full max-w-[22rem]">
-        <Board fen={h.fen} orientation={h.color} onMove={(m) => onAnswer(m.san)} disabled={Boolean(answer)} marks={marks} />
+        <Board fen={answer ? played(h.fen, top.from + top.to) : h.fen} orientation={h.color} onMove={(m) => onAnswer(m.san)} disabled={Boolean(answer)} marks={marks} />
       </div>
       {answer && (
         <Pop className="relative mt-4" delay={0.1}>
           <p className="text-xl font-bold leading-snug">
-            {mine
-              ? mine.san === top.san
-                ? `Yes. ${top.san}, ${fmt(top.count)} of ${fmt(h.times)} times. Muscle memory.`
-                : `${mine.san}: you've played that ${fmt(mine.count)} times here. Your usual is ${top.san} (${fmt(top.count)}).`
-              : `${answer} would be new. Your usual is ${top.san}: ${fmt(top.count)} of ${fmt(h.times)} times.`}
+            {card.pidgin
+              ? mine
+                ? mine.san === top.san
+                  ? `Na so! ${top.san}, ${fmt(top.count)} out of ${fmt(h.times)} times. E don enter your body.`
+                  : `${mine.san}: you don play am ${fmt(mine.count)} times here. Your usual na ${top.san} (${fmt(top.count)}).`
+                : `${answer} go be new thing. Your usual na ${top.san}: ${fmt(top.count)} out of ${fmt(h.times)} times.`
+              : mine
+                ? mine.san === top.san
+                  ? `Yes. ${top.san}, ${fmt(top.count)} of ${fmt(h.times)} times. Muscle memory.`
+                  : `${mine.san}: you've played that ${fmt(mine.count)} times here. Your usual is ${top.san} (${fmt(top.count)}).`
+                : `${answer} would be new. Your usual is ${top.san}: ${fmt(top.count)} of ${fmt(h.times)} times.`}
           </p>
           {h.moves.length > 1 && (
             <ul className="mt-3 flex flex-wrap gap-2 text-sm font-bold">
@@ -127,7 +142,18 @@ export function YourMoveView({ card, answer, onAnswer }: { card: Extract<Card, {
   )
 }
 
-/** "Finish it": the position before their most recent checkmate. Two tries. */
+/** The position after a move given as from+to (promotions become queens). */
+function played(fen: string, uci: string): string {
+  try {
+    const g = new Chess(fen)
+    g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: "q" })
+    return g.fen()
+  } catch {
+    return fen
+  }
+}
+
+/** "Finish it": the position before their most recent checkmate. Two tries; then the mate plays out. */
 export function FinishItView({ card, answer, onAnswer }: { card: Extract<Card, { id: "finish-it" }>; answer?: string; onAnswer: (result: "hit" | "miss") => void }) {
   const t = card.theme
   const f = card.finisher
@@ -135,7 +161,9 @@ export function FinishItView({ card, answer, onAnswer }: { card: Extract<Card, {
   const [last, setLast] = useState<{ from: string; to: string } | null>(null)
   const done = answer === "hit" || answer === "miss"
   const date = new Date(f.date).toLocaleDateString("en-GB", { day: "numeric", month: "long" })
-  const solution = f.answers[0]
+  const [hit, setHit] = useState<string | null>(null)
+  const solution = hit ?? f.answers[0]
+  const endFen = useMemo(() => played(f.fen, solution), [f.fen, solution])
   const marks: BoardMark[] = done
     ? [{ from: solution.slice(0, 2), to: solution.slice(2, 4), tone: answer === "hit" ? "good" : "info" }]
     : last
@@ -146,16 +174,19 @@ export function FinishItView({ card, answer, onAnswer }: { card: Extract<Card, {
     <Frame theme={t} kicker="Finish it">
       <h2 className="font-display relative mt-2 text-[1.7rem] font-extrabold leading-tight text-balance">{card.headline}</h2>
       <p className="relative mt-1 text-base opacity-80">
-        Against {f.opponent}, {date}. You&apos;re {f.color}. Mate in one.
+        {card.pidgin ? `Against ${f.opponent}, ${date}. You be ${f.color}. Mate in one.` : `Against ${f.opponent}, ${date}. You're ${f.color}. Mate in one.`}
       </p>
       <div className="relative mx-auto mt-4 w-full max-w-[22rem]">
         <Board
-          fen={f.fen}
+          fen={done ? endFen : f.fen}
           orientation={f.color}
           disabled={done}
           marks={marks}
           onMove={(m) => {
-            if (f.answers.includes(m.from + m.to)) onAnswer("hit")
+            if (f.answers.includes(m.from + m.to)) {
+              setHit(m.from + m.to)
+              onAnswer("hit")
+            }
             else if (misses >= 1) onAnswer("miss")
             else {
               setMisses(1)
@@ -165,11 +196,17 @@ export function FinishItView({ card, answer, onAnswer }: { card: Extract<Card, {
         />
       </div>
       <div className="relative mt-4 min-h-24" aria-live="polite">
-        {!done && misses > 0 && <p className="text-xl font-bold">Not mate. One more try.</p>}
+        {!done && misses > 0 && <p className="text-xl font-bold">{card.pidgin ? "No be mate. Try again." : "Not mate. One more try."}</p>}
         {done && (
           <Pop>
             <p className={cn("text-xl font-bold leading-snug")}>
-              {answer === "hit" ? `Checkmate. Still got it.` : `It was ${f.played}. You found it on the day, that's what counts.`}
+              {card.pidgin
+                ? answer === "hit"
+                  ? "Checkmate! You still get am."
+                  : `Na ${f.played}. You find am dat day, na im matter.`
+                : answer === "hit"
+                  ? "Checkmate. Still got it."
+                  : `It was ${f.played}. You found it on the day, that's what counts.`}
             </p>
             {f.url && (
               <a
@@ -180,7 +217,7 @@ export function FinishItView({ card, answer, onAnswer }: { card: Extract<Card, {
                 className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-base font-bold"
                 style={{ borderColor: t.fg }}
               >
-                Watch the game <ExternalLink className="size-4" aria-hidden="true" />
+                {card.pidgin ? "Watch di game" : "Watch the game"} <ExternalLink className="size-4" aria-hidden="true" />
               </a>
             )}
           </Pop>

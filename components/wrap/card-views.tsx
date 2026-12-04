@@ -221,7 +221,7 @@ export function CardView({ card, actions }: { card: Card; actions: CardActions }
   const answer = actions.answers?.[card.id]
   const answerWith = (value: string) => actions.onAnswer?.(card.id, value)
   if (card.ask && answer === undefined) return <AskView card={card as Card & { ask: NonNullable<Card["ask"]> }} onAnswer={answerWith} />
-  const verdict = card.ask && answer !== undefined ? <Verdict right={answer === card.ask.answer} guess={answer} theme={card.theme} /> : null
+  const verdict = card.ask && answer !== undefined ? <Verdict right={answer === card.ask.answer} guess={answer} answer={card.ask.answer} theme={card.theme} pidgin={card.pidgin} /> : null
   return (
     <MotifContext.Provider value={MOTIFS[card.id]}>
       <VerdictContext.Provider value={verdict}>{CardBody({ card, actions, answer, answerWith })}</VerdictContext.Provider>
@@ -246,7 +246,7 @@ function CardBody({ card, actions, answer, answerWith }: { card: Card; actions: 
           <StretchNumber value={card.year} format={(n) => String(Math.round(n))} from={50} to={125} maxRem={7} />
           <Enter delay={0.6}>
             <Headline className="mt-6">{card.headline}</Headline>
-            <p className="mt-6 text-base opacity-80">Tap to begin</p>
+            <p className="mt-6 text-base opacity-80">{card.pidgin ? "Tap make we start" : "Tap to begin"}</p>
           </Enter>
         </Shell>
       )
@@ -423,7 +423,7 @@ function CardBody({ card, actions, answer, answerWith }: { card: Card; actions: 
     case "scalp":
       return (
         <Shell theme={t} className="justify-center" footnote={card.footnote}>
-          <p className="text-lg font-bold">Your biggest scalp</p>
+          <p className="text-lg font-bold">{card.pidgin ? "Di biggest person wey you beat" : "Your biggest scalp"}</p>
           <StretchNumber value={card.rating} maxRem={6} />
           <Enter delay={0.5}>
             <Headline className="mt-4">{card.headline}</Headline>
@@ -462,7 +462,7 @@ function CardBody({ card, actions, answer, answerWith }: { card: Card; actions: 
     case "endings":
       return (
         <Shell theme={t} footnote={card.footnote}>
-          <p className="text-lg font-bold">How you win</p>
+          <p className="text-lg font-bold">{card.pidgin ? "How you dey win" : "How you win"}</p>
           <Headline className="mt-2">{card.headline}</Headline>
           <div className="mt-8">
             <Bars theme={t} rows={card.rows.map((r) => ({ label: r.label, value: r.count, display: fmt(r.count) }))} />

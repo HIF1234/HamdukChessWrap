@@ -57,3 +57,55 @@ describe("interactive cards on the sample wrap", async () => {
     expect(html).toContain("You&#x27;ve been here")
   })
 })
+
+describe("extras", async () => {
+  const { busiestDayPart } = await import("./cards")
+  const demo = await loadDemoWrap()
+
+  it("finds the busiest part of the day", () => {
+    const hours = new Array(24).fill(0)
+    hours[22] = 10
+    hours[1] = 5
+    hours[9] = 12
+    expect(busiestDayPart(hours)).toBe("Night")
+    hours[10] = 10
+    expect(busiestDayPart(hours)).toBe("Morning")
+  })
+
+  it("asks about time of day and the rival when there are real opponents to choose from", () => {
+    const cards = buildCards(demo)
+    const when = cards.find((c) => c.id === "when")!
+    expect(when.ask?.options).toEqual(["Morning", "Afternoon", "Evening", "Night"])
+    const rival = cards.find((c) => c.id === "rival")!
+    if (rival.ask) {
+      expect(rival.ask.options).toHaveLength(4)
+      expect(new Set(rival.ask.options).size).toBe(4)
+      expect(rival.ask.options).toContain(rival.ask.answer)
+    }
+  })
+
+  it("tells you the right answer when you guess wrong", () => {
+    const games = buildCards(demo).find((c) => c.id === "games")!
+    const wrong = games.ask!.options.find((o) => o !== games.ask!.answer)!
+    const html = renderToString(<CardView card={games} actions={actions({ games: wrong })} />)
+    expect(html.replace(/<!-- -->/g, "")).toContain(`It was ${games.ask!.answer}`)
+  })
+
+  it("plays the mate on the board after the puzzle is solved", () => {
+    const card = buildCards(demo).find((c) => c.id === "finish-it")!
+    const html = renderToString(<CardView card={card} actions={actions({ "finish-it": "miss" })} />)
+    expect(html).toContain("White to move") // the mate has been played: it's the other side's turn
+  })
+
+  it("tells the whole story in Pidgin when Pidgin was chosen", () => {
+    const cards = buildCards({ ...demo, isDemo: false, language: "pidgin" })
+    const text = (id: string) => JSON.stringify(cards.find((c) => c.id === id))
+    expect(cards.every((c) => c.pidgin)).toBe(true)
+    expect(text("intro")).toContain("don ready")
+    expect(text("games")).toContain("siddon")
+    expect(text("outro")).toContain("Na di short version")
+    expect(text("personality")).toMatch(/ dey | na | di /)
+    // English stays English
+    expect(JSON.stringify(buildCards({ ...demo, isDemo: false }))).not.toContain("siddon")
+  })
+})

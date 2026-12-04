@@ -56,8 +56,10 @@ interface Rule {
   id: string
   name: string
   tagline: string
+  taglinePcm: string
   test: (t: PersonalityTraits) => boolean
   reason: (t: PersonalityTraits) => string
+  reasonPcm: (t: PersonalityTraits) => string
 }
 
 // Checked in order; the first match wins. The last rule always matches.
@@ -68,6 +70,8 @@ const RULES: Rule[] = [
     tagline: "Fast hands, faster clock. You win the race before the game is decided.",
     test: (t) => t.bulletShare >= 0.5 && t.timeoutWinShare >= 0.2,
     reason: (t) => `${pct(t.bulletShare)} of your games were bullet and ${pct(t.timeoutWinShare)} of your wins came on time.`,
+    taglinePcm: "Fast hand, faster clock. You don win di race before di game finish.",
+    reasonPcm: (t) => `${pct(t.bulletShare)} of your games na bullet and ${pct(t.timeoutWinShare)} of your wins come by time.`,
   },
   {
     id: "night_market_gambler",
@@ -75,6 +79,8 @@ const RULES: Rule[] = [
     tagline: "Late nights, loose pawns, big swings. You play for the story.",
     test: (t) => t.gambitShare >= 0.12 && t.nightShare >= 0.35,
     reason: (t) => `${pct(t.gambitShare)} of your games were gambits and ${pct(t.nightShare)} started after 8 pm.`,
+    taglinePcm: "Late night, loose pawn, big swing. You dey play for di gist.",
+    reasonPcm: (t) => `${pct(t.gambitShare)} of your games na gambit and ${pct(t.nightShare)} start after 8 pm.`,
   },
   {
     id: "danfo_driver",
@@ -82,6 +88,8 @@ const RULES: Rule[] = [
     tagline: "No brakes. You check, you chase, you go straight for the king.",
     test: (t) => t.checksPerGame >= 4,
     reason: (t) => `You gave about ${t.checksPerGame.toFixed(1)} checks a game.`,
+    taglinePcm: "No brake. You dey check, you dey chase, you dey go straight for di king.",
+    reasonPcm: (t) => `You dey give about ${t.checksPerGame.toFixed(1)} checks every game.`,
   },
   {
     id: "third_mainland_planner",
@@ -89,6 +97,8 @@ const RULES: Rule[] = [
     tagline: "Long bridge, long games. You're happy to grind it out to the end.",
     test: (t) => t.avgMoves >= 42,
     reason: (t) => `Your games lasted ${Math.round(t.avgMoves)} moves on average.`,
+    taglinePcm: "Long bridge, long game. You fit grind am reach di end.",
+    reasonPcm: (t) => `Your games dey last ${Math.round(t.avgMoves)} moves on average.`,
   },
   {
     id: "lagos_night_owl",
@@ -96,6 +106,8 @@ const RULES: Rule[] = [
     tagline: "When the city sleeps, your board wakes up.",
     test: (t) => t.nightShare >= 0.45,
     reason: (t) => `${pct(t.nightShare)} of your games started after 8 pm.`,
+    taglinePcm: "When di city sleep, your board go wake up.",
+    reasonPcm: (t) => `${pct(t.nightShare)} of your games start after 8 pm.`,
   },
   {
     id: "zobo_cool",
@@ -103,6 +115,8 @@ const RULES: Rule[] = [
     tagline: "A loss doesn't shake you. You come straight back and win the next one.",
     test: (t) => t.games >= 30 && t.comebackRate >= 55,
     reason: (t) => `You won ${Math.round(t.comebackRate)}% of the games you played right after a loss.`,
+    taglinePcm: "Loss no dey shake you. You go come back win di next one.",
+    reasonPcm: (t) => `You win ${Math.round(t.comebackRate)}% of di games wey you play right after you lose.`,
   },
   {
     id: "iron_grinder",
@@ -110,6 +124,8 @@ const RULES: Rule[] = [
     tagline: "Rain or shine, you show up. Consistency is your opening.",
     test: (t) => t.activeDays >= 120,
     reason: (t) => `You played on ${t.activeDays} different days this year.`,
+    taglinePcm: "Rain or sun, you go show face. Consistency na your opening.",
+    reasonPcm: (t) => `You play for ${t.activeDays} different days dis year.`,
   },
   {
     id: "all_rounder",
@@ -120,13 +136,20 @@ const RULES: Rule[] = [
       t.weekendShare >= 0.4
         ? `No single habit stood out, though ${pct(t.weekendShare)} of your games were on weekends.`
         : "No single habit stood out: you mix it up.",
+    taglinePcm: "Small of everything, and you still dey find your signature move.",
+    reasonPcm: (t) =>
+      t.weekendShare >= 0.4
+        ? `No one habit stand out, but ${pct(t.weekendShare)} of your games na weekend.`
+        : "No one habit stand out: you dey mix am.",
   },
 ]
 
-export function personalityOf(data: ChessWrapData): Personality {
+export function personalityOf(data: ChessWrapData, pidgin = false): Personality {
   const t = personalityTraits(data)
   const rule = RULES.find((r) => r.test(t))!
-  return { id: rule.id, name: rule.name, tagline: rule.tagline, reason: rule.reason(t) }
+  return pidgin
+    ? { id: rule.id, name: rule.name, tagline: rule.taglinePcm, reason: rule.reasonPcm(t) }
+    : { id: rule.id, name: rule.name, tagline: rule.tagline, reason: rule.reason(t) }
 }
 
 export const PERSONALITY_IDS = RULES.map((r) => r.id)

@@ -146,6 +146,8 @@ export function WrapApp() {
     if (myRun !== run.current) return
 
     // Show the story now. Stockfish and the save run behind it; neither can hide the wrap.
+    // The chosen language travels with the wrap, so a shared link reads the same.
+    generated.data.language = config.language ?? "english"
     track("wrap_generated", { platform: config.platform })
     setWrapData(generated.data)
     setView("story")

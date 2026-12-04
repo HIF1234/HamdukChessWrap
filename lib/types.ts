@@ -303,6 +303,8 @@ export interface ChessWrapDataV2Fields {
   timeControlDetails?: TimeControlDetail[]
   /** Board puzzles for the interactive cards; missing on wraps made before them */
   quiz?: PlayQuiz
+  /** Language the player chose for the story and the coach's note */
+  language?: CoachLanguage
   /** AI coach's note (plan §7.5), written from aggregate stats. Missing when the AI was unavailable. */
   coachNote?: { headline: string; lines: string[]; mode: "coach" | "roast"; language?: CoachLanguage; model: string }
 }

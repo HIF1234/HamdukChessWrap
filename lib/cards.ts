@@ -33,6 +33,8 @@ interface Base {
   title: string // announced to screen readers
   theme: CardTheme
   footnote?: string
+  /** The whole story in Nigerian Pidgin */
+  pidgin?: boolean
   /** A question the player answers before the card reveals itself; the story waits for it. */
   ask?: { question: string; options: string[]; answer: string }
 }
@@ -228,8 +230,39 @@ export function openingGuessOptions(names: string[], seed: string): string[] {
   return shuffled(options, seed)
 }
 
+/** The time of day with the most games, in the player's local time. */
+export const DAY_PARTS = ["Morning", "Afternoon", "Evening", "Night"] as const
+export function busiestDayPart(hours: number[]): (typeof DAY_PARTS)[number] {
+  const part = (h: number) => (h >= 5 && h < 12 ? 0 : h >= 12 && h < 17 ? 1 : h >= 17 && h < 20 ? 2 : 3)
+  const totals = [0, 0, 0, 0]
+  hours.forEach((n, h) => (totals[part(h)] += n))
+  return DAY_PARTS[totals.indexOf(Math.max(...totals))]
+}
+
+/** Real opponents from the wrap to sit beside the rival as wrong answers. */
+function rivalOptions(data: ChessWrapData, rival: string): string[] | undefined {
+  const r = data.rivalryStats
+  const names = [
+    r.nemesis?.name,
+    r.favoriteVictim?.name,
+    r.highestRatedOpponentBeaten?.name,
+    r.highestRatedOpponentFaced?.name,
+    r.biggestUpsetWin?.opponent,
+    r.biggestUpsetLoss?.opponent,
+  ].filter((n): n is string => Boolean(n) && n !== rival)
+  const decoys = [...new Set(names)].slice(0, 3)
+  return decoys.length === 3 ? shuffled([rival, ...decoys], `${data.player.username}-rival`) : undefined
+}
+
+export function languageOf(data: ChessWrapData) {
+  return data.language ?? data.coachNote?.language ?? "english"
+}
+
 export function buildCards(data: ChessWrapData, narration: Narration = narrationOf(data)): Card[] {
   const roast = narration === "roast"
+  const pcm = languageOf(data) === "pidgin"
+  /** English or Pidgin */
+  const say = (en: string, pg: string) => (pcm ? pg : en)
   const p = data.player
   const year = data.year || WRAP_YEAR
   const sampleNote =
@@ -246,10 +279,10 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
     year,
     isDemo: Boolean(data.isDemo),
     headline: data.isDemo
-      ? `This is a sample wrap. Here's what ${year} on the board looks like.`
+      ? say(`This is a sample wrap. Here's what ${year} on the board looks like.`, `Na sample wrap be dis. See how ${year} for board fit look.`)
       : roast
-        ? `${p.username}, we watched your ${year}. Let's talk.`
-        : `${p.username}, your ${year} on the board is ready.`,
+        ? say(`${p.username}, we watched your ${year}. Let's talk.`, `${p.username}, we don watch your ${year}. Make we talk.`)
+        : say(`${p.username}, your ${year} on the board is ready.`, `${p.username}, your ${year} for board don ready.`),
   })
 
   // 2. Games played
@@ -260,7 +293,7 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
     const parts: string[] = []
     if (moves > 0) parts.push(`${fmt(moves)} moves`)
     if (hours >= 1 && measured >= sampleGames * 0.5 && data.coverage.source === "full-season") {
-      parts.push(`about ${fmt(hours)} hours on the clock`)
+      parts.push(say(`about ${fmt(hours)} hours on the clock`, `about ${fmt(hours)} hours for clock`))
     }
     cards.push({
       id: "games",
@@ -270,15 +303,15 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       ask:
         p.totalGames >= 10
           ? {
-              question: `How many games do you think you played in ${year}?`,
+              question: say(`How many games do you think you played in ${year}?`, `How many games you think say you play for ${year}?`),
               options: gamesGuessOptions(p.totalGames, `${p.username}-games`),
               answer: fmt(p.totalGames),
             }
           : undefined,
       headline: roast
-        ? `${fmt(p.totalGames)} games. Your chair deserves a medal.`
-        : `You sat down for ${fmt(p.totalGames)} game${p.totalGames === 1 ? "" : "s"}.`,
-      detail: parts.length ? `That's ${parts.join(" and ")}.` : undefined,
+        ? say(`${fmt(p.totalGames)} games. Your chair deserves a medal.`, `${fmt(p.totalGames)} games. Your chair suppose collect medal.`)
+        : say(`You sat down for ${fmt(p.totalGames)} game${p.totalGames === 1 ? "" : "s"}.`, `You siddon play ${fmt(p.totalGames)} game${p.totalGames === 1 ? "" : "s"}.`),
+      detail: parts.length ? say(`That's ${parts.join(" and ")}.`, `Na ${parts.join(" and ")} be dat.`) : undefined,
     })
   }
 
@@ -289,7 +322,7 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       title: "Hamduk Chess leaderboard",
       theme: THEMES.naija,
       rank: data.hamduk.rank,
-      headline: `#${fmt(data.hamduk.rank)} on the Hamduk Chess leaderboard.`,
+      headline: say(`#${fmt(data.hamduk.rank)} on the Hamduk Chess leaderboard.`, `#${fmt(data.hamduk.rank)} for Hamduk Chess leaderboard.`),
       profileUrl: data.hamduk.profileUrl,
     })
   }
@@ -306,8 +339,14 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       timeControl: top.timeControl,
       share,
       headline: roast
-        ? `${tcLabel(data, top.timeControl)}, ${Math.round(share * 100)}% of the time. Commitment issues? Never heard of them.`
-        : `${tcLabel(data, top.timeControl)} was your sound this year: ${Math.round(share * 100)}% of your games.`,
+        ? say(
+            `${tcLabel(data, top.timeControl)}, ${Math.round(share * 100)}% of the time. Commitment issues? Never heard of them.`,
+            `${tcLabel(data, top.timeControl)}, ${Math.round(share * 100)}% of di time. You no dey change hand at all.`,
+          )
+        : say(
+            `${tcLabel(data, top.timeControl)} was your sound this year: ${Math.round(share * 100)}% of your games.`,
+            `${tcLabel(data, top.timeControl)} na your sound dis year: ${Math.round(share * 100)}% of your games.`,
+          ),
       rows: tcs.map((t) => ({ label: tcLabel(data, t.timeControl), share: t.games / sampleGames })),
       footnote: sampleNote,
     })
@@ -320,9 +359,9 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       id: "top-openings",
       title: "Your top openings",
       theme: THEMES.naija,
-      headline: "Your top openings",
+      headline: say("Your top openings", "Di openings wey you play pass"),
       ask: {
-        question: "Which opening did you play the most?",
+        question: say("Which opening did you play the most?", "Which opening you play pass?"),
         options: openingGuessOptions(
           families.map((o) => o.name),
           `${p.username}-openings`,
@@ -343,9 +382,15 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       winRate: topFamily.winRate,
       line: data.topOpeningLine,
       headline: roast
-        ? `${topFamily.name}, ${fmt(topFamily.games)} times. Your opponents could play it for you by now.`
+        ? say(
+            `${topFamily.name}, ${fmt(topFamily.games)} times. Your opponents could play it for you by now.`,
+            `${topFamily.name}, ${fmt(topFamily.games)} times. Your opponents fit play am for you by now.`,
+          )
         : data.topOpeningLine
-          ? `${topFamily.name}, ${fmt(topFamily.games)} times. ${data.topOpeningLine} lives in your fingers.`
+          ? say(
+              `${topFamily.name}, ${fmt(topFamily.games)} times. ${data.topOpeningLine} lives in your fingers.`,
+              `${topFamily.name}, ${fmt(topFamily.games)} times. ${data.topOpeningLine} don enter your hand.`,
+            )
           : `${topFamily.name}, ${fmt(topFamily.games)} times.`,
     })
   }
@@ -358,7 +403,7 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       title: "What do you play here?",
       theme: THEMES.night,
       habit,
-      headline: `You've been here ${fmt(habit.times)} times. What do you play?`,
+      headline: say(`You've been here ${fmt(habit.times)} times. What do you play?`, `You don reach here ${fmt(habit.times)} times. Wetin you dey play?`),
     })
   }
 
@@ -380,11 +425,14 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
         data.ratingProgression.filter((r) => r.timeControl === main.timeControl).map((r) => r.rating),
         60,
       ),
-      headline: `${fmt(main.start)} → ${fmt(main.end)} in ${tc}.`,
+      headline: say(`${fmt(main.start)} → ${fmt(main.end)} in ${tc}.`, `${fmt(main.start)} → ${fmt(main.end)} for ${tc}.`),
       detail:
         roast && delta < 0
-          ? `Down ${fmt(-delta)}. The rating went on holiday. Peak ${fmt(main.peak)} on ${formatDay(main.peakDate)}, though.`
-          : `Peak ${fmt(main.peak)} on ${formatDay(main.peakDate)}.`,
+          ? say(
+              `Down ${fmt(-delta)}. The rating went on holiday. Peak ${fmt(main.peak)} on ${formatDay(main.peakDate)}, though.`,
+              `E drop ${fmt(-delta)}. Rating go holiday. But you reach ${fmt(main.peak)} on ${formatDay(main.peakDate)}.`,
+            )
+          : say(`Peak ${fmt(main.peak)} on ${formatDay(main.peakDate)}.`, `Di highest: ${fmt(main.peak)} on ${formatDay(main.peakDate)}.`),
     })
   }
 
@@ -398,16 +446,24 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
     const headline =
       night >= 0.4
         ? roast
-          ? `${Math.round(night * 100)}% of your games started after 8 pm. Sleep is also a skill.`
-          : `Night owl: ${Math.round(night * 100)}% of your games started after 8 pm.`
+          ? say(`${Math.round(night * 100)}% of your games started after 8 pm. Sleep is also a skill.`, `${Math.round(night * 100)}% of your games start after 8 pm. Sleep sef na skill.`)
+          : say(`Night owl: ${Math.round(night * 100)}% of your games started after 8 pm.`, `Night owl: ${Math.round(night * 100)}% of your games start after 8 pm.`)
         : weekend >= 0.4
-          ? `Weekend warrior: ${Math.round(weekend * 100)}% of your games were on Saturdays and Sundays.`
-          : `Your favourite time: around ${hourLabel(h.mostActiveHour)} on ${h.mostActiveDay}s.`
+          ? say(
+              `Weekend warrior: ${Math.round(weekend * 100)}% of your games were on Saturdays and Sundays.`,
+              `Weekend warrior: ${Math.round(weekend * 100)}% of your games na Saturday and Sunday.`,
+            )
+          : say(`Your favourite time: around ${hourLabel(h.mostActiveHour)} on ${h.mostActiveDay}s.`, `Your best time: around ${hourLabel(h.mostActiveHour)} on ${h.mostActiveDay}s.`)
     cards.push({
       id: "when",
       title: "When you play",
       theme: THEMES.night,
       headline,
+      ask: {
+        question: say("When do you play the most?", "When you dey play pass?"),
+        options: [...DAY_PARTS],
+        answer: busiestDayPart(hours),
+      },
       hours,
       days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day) => ({
         day,
@@ -428,10 +484,20 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       name: rival.name,
       games: rival.games,
       record: `${rival.wins}–${rival.losses}–${rival.draws}`,
-      headline: `Your rival: ${rival.name}. ${fmt(rival.games)} games, ${rival.wins}–${rival.losses}–${rival.draws}.`,
+      ask: (() => {
+        const options = rivalOptions(data, rival.name)
+        return options ? { question: say("Who did you play the most this year?", "Who you play pass dis year?"), options, answer: rival.name } : undefined
+      })(),
+      headline: say(
+        `Your rival: ${rival.name}. ${fmt(rival.games)} games, ${rival.wins}–${rival.losses}–${rival.draws}.`,
+        `Your rival na ${rival.name}. ${fmt(rival.games)} games, ${rival.wins}–${rival.losses}–${rival.draws}.`,
+      ),
       detail:
         nemesis && nemesis.name !== rival.name
-          ? `Your nemesis: ${nemesis.name}, ${nemesis.wins}–${nemesis.losses}–${nemesis.draws}. ${roast ? "They live in your head rent-free." : "Next year."}`
+          ? say(
+              `Your nemesis: ${nemesis.name}, ${nemesis.wins}–${nemesis.losses}–${nemesis.draws}. ${roast ? "They live in your head rent-free." : "Next year."}`,
+              `Di person wey dey worry you: ${nemesis.name}, ${nemesis.wins}–${nemesis.losses}–${nemesis.draws}. ${roast ? "E don pay house rent for your head." : "Next year na your turn."}`,
+            )
           : undefined,
       footnote: sampleNote,
     })
@@ -452,8 +518,8 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       moves,
       url: data.isDemo ? undefined : g.gameUrl || undefined,
       headline: moves
-        ? `You beat a ${fmt(g.opponentRating)} in ${moves} moves.`
-        : `You beat a ${fmt(g.opponentRating)}.`,
+        ? say(`You beat a ${fmt(g.opponentRating)} in ${moves} moves.`, `You beat person wey get ${fmt(g.opponentRating)} for ${moves} moves.`)
+        : say(`You beat a ${fmt(g.opponentRating)}.`, `You beat person wey get ${fmt(g.opponentRating)}.`),
       footnote: sampleNote,
     })
   }
@@ -466,7 +532,9 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       title: "Finish it",
       theme: THEMES.night,
       finisher,
-      headline: roast ? "You found this once. Can you find it again?" : "You checkmated someone from here. Find the move.",
+      headline: roast
+        ? say("You found this once. Can you find it again?", "You find am before. You fit find am again?")
+        : say("You checkmated someone from here. Find the move.", "You checkmate person from here. Find di move."),
     })
   }
 
@@ -480,8 +548,16 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       theme: THEMES.naija,
       winStreak: ws,
       dayStreak: ds,
-      headline: ws >= 2 ? `${ws} wins in a row.` : roast ? "Win streaks: still loading." : "Every streak starts with one win.",
-      detail: ds >= 2 ? `${ds} days straight at the board.` : `${fmt(p.activeDays ?? 0)} days at the board this year.`,
+      headline:
+        ws >= 2
+          ? say(`${ws} wins in a row.`, `${ws} wins back to back.`)
+          : roast
+            ? say("Win streaks: still loading.", "Win streak: e still dey load.")
+            : say("Every streak starts with one win.", "Every streak dey start with one win."),
+      detail:
+        ds >= 2
+          ? say(`${ds} days straight at the board.`, `${ds} days straight for board.`)
+          : say(`${fmt(p.activeDays ?? 0)} days at the board this year.`, `${fmt(p.activeDays ?? 0)} days for board dis year.`),
       footnote: sampleNote,
     })
   }
@@ -495,18 +571,28 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
   if (totalWins >= 3 && winEndings[0].method !== "other") {
     const top = winEndings[0]
     const bulletHeavy = (data.timeControlBreakdown.find((t) => t.timeControl === "bullet")?.games ?? 0) / sampleGames >= 0.4
-    const how: Partial<Record<EndMethod, string>> = {
-      timeout: bulletHeavy ? "on time. Bullet menace." : "on time. The clock is your teammate.",
-      checkmate: "by checkmate. You finish the job.",
-      resignation: "by resignation. They saw it coming.",
-      abandoned: "because your opponent left. Scary.",
-    }
+    const how: Partial<Record<EndMethod, string>> = pcm
+      ? {
+          timeout: bulletHeavy ? "by time. Bullet wahala." : "by time. Clock na your teammate.",
+          checkmate: "by checkmate. You dey finish work.",
+          resignation: "by resignation. Dem see am coming.",
+          abandoned: "because your opponent run comot. Scary.",
+        }
+      : {
+          timeout: bulletHeavy ? "on time. Bullet menace." : "on time. The clock is your teammate.",
+          checkmate: "by checkmate. You finish the job.",
+          resignation: "by resignation. They saw it coming.",
+          abandoned: "because your opponent left. Scary.",
+        }
     cards.push({
       id: "endings",
       title: "How you win",
       theme: THEMES.suya,
-      headline: `${fmt(top.count)} of your ${fmt(totalWins)} wins came ${how[top.method] ?? "this way."}`,
-      detail: "How your wins ended",
+      headline: say(
+        `${fmt(top.count)} of your ${fmt(totalWins)} wins came ${how[top.method] ?? "this way."}`,
+        `${fmt(top.count)} of your ${fmt(totalWins)} wins come ${how[top.method] ?? "dis way."}`,
+      ),
+      detail: say("How your wins ended", "How your wins take end"),
       rows: winEndings
         .filter((e) => ENDING_LABEL[e.method])
         .map((e) => ({ label: ENDING_LABEL[e.method]!, count: e.count })),
@@ -515,7 +601,7 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
   }
 
   // 12. Chess personality
-  const persona = personalityOf(data)
+  const persona = personalityOf(data, pcm)
   cards.push({
     id: "personality",
     title: "Your chess personality",
@@ -548,8 +634,14 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
     bot,
     warmUp,
     headline: rating
-      ? `Your rating twin is ${bot.name} (${bot.rating}) from ${bot.hometown}: ${bot.catchphrase.toLowerCase()}. Think you can beat ${bot.name}?`
-      : `Meet ${bot.name} from ${bot.hometown}: ${bot.catchphrase.toLowerCase()}. Think you can win?`,
+      ? say(
+          `Your rating twin is ${bot.name} (${bot.rating}) from ${bot.hometown}: ${bot.catchphrase.toLowerCase()}. Think you can beat ${bot.name}?`,
+          `Your rating twin na ${bot.name} (${bot.rating}) from ${bot.hometown}: ${bot.catchphrase.toLowerCase()}. You think say you fit beat ${bot.name}?`,
+        )
+      : say(
+          `Meet ${bot.name} from ${bot.hometown}: ${bot.catchphrase.toLowerCase()}. Think you can win?`,
+          `Meet ${bot.name} from ${bot.hometown}: ${bot.catchphrase.toLowerCase()}. You think say you fit win?`,
+        ),
     playUrl: playBotUrl(bot),
     warmUpUrl: warmUp ? playBotUrl(warmUp) : undefined,
   })
@@ -564,14 +656,17 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
     id: "outro",
     title: "That's the short version",
     theme: THEMES.night,
-    headline: "That's the short version.",
+    headline: say("That's the short version.", "Na di short version be dat."),
     detail: hamdukPlayer
       ? data.coverage.source === "recent-sample"
-        ? "Your full Hamduk wrap unlocks as you play more. Play your next game."
-        : "Same time next year? Your next game is one tap away."
-      : "Bring your game home: try the Nigerian bots on Hamduk Chess. Free, no sign-up.",
+        ? say("Your full Hamduk wrap unlocks as you play more. Play your next game.", "Your full Hamduk wrap go open as you dey play more. Play your next game.")
+        : say("Same time next year? Your next game is one tap away.", "Same time next year? Your next game dey one tap away.")
+      : say(
+          "Bring your game home: try the Nigerian bots on Hamduk Chess. Free, no sign-up.",
+          "Bring your game come house: try di Nigerian bots for Hamduk Chess. Free, no sign-up.",
+        ),
     playUrl: hamdukUrl("/", "outro"),
   })
 
-  return cards
+  return pcm ? cards.map((c) => ({ ...c, pidgin: true })) : cards
 }
