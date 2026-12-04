@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useState, useEffect, useRef } from "react"
 import { toast } from "sonner"
@@ -8,12 +7,27 @@ import { LandingHero } from "@/components/landing-hero"
 import { UsernameInput } from "@/components/username-input"
 import { FeaturesGrid } from "@/components/features-grid"
 import dynamic from "next/dynamic"
-import { StoryPlayer, type ShareState } from "@/components/wrap/story-player"
-import { GenerationScreen } from "@/components/loading/generation-screen"
+import type { ShareState } from "@/components/wrap/story-player"
 import { HamdukPromo } from "@/components/landing/hamduk-promo"
-import { NoGames } from "@/components/no-games"
 import { track } from "@/lib/analytics"
 import type { EngineState } from "@/lib/review"
+
+// Only the landing loads up front (plan §6 budget); the rest arrives when it's needed.
+// The story player starts loading as soon as someone taps "Wrap it", while their games are fetched.
+const loadStory = () => import("@/components/wrap/story-player").then((m) => m.StoryPlayer)
+const StoryPlayer = dynamic(loadStory, { ssr: false, loading: () => <div className="fixed inset-0 bg-[#FFC20E]" aria-busy="true" /> })
+const GenerationScreen = dynamic(() => import("@/components/loading/generation-screen").then((m) => m.GenerationScreen), {
+  ssr: false,
+  loading: () => <div className="fixed inset-0 bg-[#FFC20E]" aria-busy="true" />,
+})
+const NoGames = dynamic(() => import("@/components/no-games").then((m) => m.NoGames), { ssr: false })
+const LivePreview = dynamic(() => import("@/components/landing/live-preview").then((m) => m.LivePreview), {
+  ssr: false,
+  loading: () => <PreviewPlaceholder />,
+})
+function PreviewPlaceholder() {
+  return <div className="mx-auto h-[595px] w-[252px] rounded-[2.25rem] border-[6px] border-black bg-[#1D2A6E] md:h-[721px] md:w-[312px]" aria-hidden="true" />
+}
 
 // The Year in Review (and recharts) only loads when someone opens it.
 const YearReview = dynamic(() => import("@/components/review/year-review").then((m) => m.YearReview), {
@@ -21,12 +35,8 @@ const YearReview = dynamic(() => import("@/components/review/year-review").then(
   loading: () => <div className="min-h-screen bg-[#FFFDF5]" aria-busy="true" />,
 })
 import type { ChessWrapData, WrapConfig } from "@/lib/types"
-import { generateChessWrap, withEngineAnalysis } from "@/lib/generate-wrap"
 import { PlatformError, platformLabel, type FetchProgress } from "@/lib/platforms/shared"
-import { isSharingEnabled, saveWrapWithRetry } from "@/lib/wrap-store"
 import { WRAP_YEAR } from "@/lib/constants"
-import { fetchCoachNote } from "@/lib/coach-note"
-import { unlockAudio } from "@/lib/music"
 
 /** Stockfish runs after the story is on screen; the save waits for it at most this long. */
 const ENGINE_TIMEOUT_MS = 45_000
@@ -36,6 +46,21 @@ function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T
 }
 
 const year = (config: WrapConfig) => config.year || WRAP_YEAR
+
+/** The preview's code (framer-motion, card views) waits until the landing has loaded. */
+function DeferredPreview() {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const go = () => setTimeout(() => setReady(true), 300)
+    if (document.readyState === "complete") {
+      const t = go()
+      return () => clearTimeout(t)
+    }
+    window.addEventListener("load", go, { once: true })
+    return () => window.removeEventListener("load", go)
+  }, [])
+  return ready ? <LivePreview /> : <PreviewPlaceholder />
+}
 
 type View = "landing" | "generating" | "story" | "review" | "no-games"
 
@@ -85,9 +110,16 @@ export function WrapApp() {
     setProgress(null)
     setPending(config)
     setView("generating")
+    void loadStory()
     const where = platformLabel(config.platform)
     const year = config.year || WRAP_YEAR
 
+    // Fetching, analysis and saving load only once someone asks for a wrap.
+    const [{ generateChessWrap, withEngineAnalysis }, { isSharingEnabled, saveWrapWithRetry }, { fetchCoachNote }] = await Promise.all([
+      import("@/lib/generate-wrap"),
+      import("@/lib/wrap-store"),
+      import("@/lib/coach-note"),
+    ])
     let generated: Awaited<ReturnType<typeof generateChessWrap>>
     try {
       generated = await generateChessWrap(config, (p) => myRun === run.current && setProgress(p))
@@ -193,51 +225,44 @@ export function WrapApp() {
   }
 
   return (
-    <main className="min-h-screen bg-background text-foreground overflow-x-hidden">
-      <div className="container mx-auto px-4 py-12 md:py-24 space-y-24">
-        <section className="flex flex-col items-center text-center space-y-8 max-w-4xl mx-auto">
-          <LandingHero />
-          <UsernameInput onGenerate={handleGenerateWrap} isLoading={Boolean(legacyId)} initial={pending} />
-          <Link href="/w/demo" onClick={unlockAudio} className="text-base font-bold text-primary underline underline-offset-4 hover:no-underline">
-            See a sample wrap
-          </Link>
-
-          {error && (
-            <div className="w-full max-w-lg p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive">
-              <p className="text-sm font-medium">{error}</p>
+    <main className="min-h-screen overflow-x-hidden bg-background text-foreground">
+      <section className="bg-[#FFC20E] text-black">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 md:grid-cols-[1fr_auto] md:py-20">
+          <div className="space-y-8">
+            <LandingHero />
+            <div className="rounded-3xl bg-black p-4 text-white md:p-5">
+              <UsernameInput onGenerate={handleGenerateWrap} isLoading={Boolean(legacyId)} initial={pending} />
             </div>
-          )}
-        </section>
-
-        <section id="features" className="space-y-12">
-          <div className="text-center space-y-4">
-            <h2 className="text-3xl md:text-5xl font-bold tracking-tight bg-linear-to-r bg-clip-text text-transparent from-primary to-accent">
-              Master Your Game
-            </h2>
-            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-              Real numbers from every game you played this year, with coach notes on what to work on next.
-            </p>
+            {error && (
+              <p role="alert" className="rounded-2xl border-2 border-black bg-white p-4 text-base font-bold">
+                {error}
+              </p>
+            )}
           </div>
+          <DeferredPreview />
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-6xl space-y-16 px-5 py-16">
+        <section aria-labelledby="whats-in" className="space-y-6">
+          <h2 id="whats-in" className="font-display text-4xl font-extrabold md:text-5xl">
+            What&apos;s in your wrap
+          </h2>
           <FeaturesGrid />
         </section>
 
         <HamdukPromo />
-
       </div>
 
       <footer className="border-t border-border/40 py-12 bg-card/50">
         <div className="container mx-auto px-4 text-center space-y-4 text-muted-foreground">
-          <div className="flex flex-col items-center gap-2 mb-4">
-            <p className="text-xs font-bold uppercase tracking-widest text-primary/60">A Subsidiary of</p>
-            <a
-              href="https://chess.hamduk.com.ng/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-2xl font-black italic hover:text-primary transition-colors"
-            >
-              HAMDUKCHESS
-            </a>
-          </div>
+          <p className="text-sm">
+            A{" "}
+            <a href="https://chess.hamduk.com.ng/" target="_blank" rel="noopener noreferrer" className="font-bold underline underline-offset-4 hover:text-primary">
+              Hamduk Chess
+            </a>{" "}
+            project
+          </p>
           <p>© 2026 Hamduk Chess Wrap. All rights reserved.</p>
           <div className="flex justify-center gap-6 text-sm">
             <a href="/privacy" className="hover:text-primary transition-colors">
