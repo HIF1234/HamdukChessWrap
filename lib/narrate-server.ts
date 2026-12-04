@@ -2,17 +2,27 @@ import { generateText, Output, type LanguageModel } from "ai"
 import { google, type GoogleLanguageModelOptions } from "@ai-sdk/google"
 import { CoachNoteSchema, GATEWAY_MODEL, NARRATION_INSTRUCTIONS, narrationPrompt, type CoachNote, type NarrationDigest } from "./narration"
 
-/** Gemini first (free tier, project key); a lighter Gemini when the first is busy or slow. */
-export const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"] as const
+type Thinking = NonNullable<NonNullable<GoogleLanguageModelOptions["thinkingConfig"]>["thinkingLevel"]>
 
-type Candidate = { id: string; model: LanguageModel; timeoutMs: number }
+/**
+ * Gemini (free tier, project key), tried in order when one is busy or slow. A three-line note
+ * needs little reasoning, so each runs at its lowest supported thinking level. The browser waits
+ * 15 s in all, so the time limits add up to less than that.
+ */
+export const GEMINI_MODELS: { id: string; thinking: Thinking; timeoutMs: number }[] = [
+  { id: "gemini-3.8-flash", thinking: "low", timeoutMs: 5_000 },
+  { id: "gemini-3.5-flash-lite", thinking: "minimal", timeoutMs: 4_000 },
+  { id: "gemini-3.5-flash", thinking: "minimal", timeoutMs: 4_000 },
+]
+
+type Candidate = { id: string; model: LanguageModel; timeoutMs: number; thinking?: Thinking }
 
 function candidates(): Candidate[] {
   if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) return [{ id: GATEWAY_MODEL, model: GATEWAY_MODEL, timeoutMs: 10_000 }]
-  return GEMINI_MODELS.map((m) => ({ id: `google/${m}`, model: google(m), timeoutMs: 6_000 }))
+  return GEMINI_MODELS.map((m) => ({ id: `google/${m.id}`, model: google(m.id), timeoutMs: m.timeoutMs, thinking: m.thinking }))
 }
 
-async function once(digest: NarrationDigest, model: LanguageModel, timeoutMs: number): Promise<CoachNote> {
+async function once(digest: NarrationDigest, model: LanguageModel, timeoutMs: number, thinking?: Thinking): Promise<CoachNote> {
   const { output } = await generateText({
     model,
     instructions: NARRATION_INSTRUCTIONS,
@@ -21,8 +31,7 @@ async function once(digest: NarrationDigest, model: LanguageModel, timeoutMs: nu
     maxOutputTokens: 600,
     timeout: timeoutMs,
     maxRetries: 0,
-    // A three-line note needs no long reasoning; minimal thinking keeps it fast.
-    providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal" } } satisfies GoogleLanguageModelOptions },
+    providerOptions: thinking ? { google: { thinkingConfig: { thinkingLevel: thinking } } satisfies GoogleLanguageModelOptions } : undefined,
   })
   return output
 }
@@ -36,7 +45,7 @@ export async function narrate(
   let last: unknown
   for (const c of list) {
     try {
-      return { ...(await once(digest, c.model, c.timeoutMs)), model: c.id }
+      return { ...(await once(digest, c.model, c.timeoutMs, c.thinking)), model: c.id }
     } catch (error) {
       last = error
       console.error(`[narrate] ${c.id}:`, error instanceof Error ? error.message : error)

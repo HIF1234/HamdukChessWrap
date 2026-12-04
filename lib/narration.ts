@@ -139,7 +139,8 @@ Mode:
 - "roast": playful teasing about chess habits only (late-night blitz, a favourite opening that keeps failing, losing on time), like friendly banter at a chess club. Never mean, never about the person, and the last line still gives a real goal.
 
 Facts:
-- Use only numbers that appear in the stats. Never invent games, opponents, dates, ratings or events. Round percentages to whole numbers.
+- Use only numbers and facts that appear in the stats. Never invent games, opponents, dates, ratings or events. Round percentages to whole numbers.
+- The only month you may name is busiestMonth. The stats don't say when the peak rating or the win streak happened, so don't say.
 - If coverage is "recent games only", talk about "your recent games", not the whole year.
 - estimatedAccuracy is an engine estimate from a sample: say "about" if you use it.
 - Skip any field that is null. Don't mention fields, JSON or statistics as such.
