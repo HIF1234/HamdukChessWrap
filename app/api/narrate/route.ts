@@ -1,4 +1,4 @@
-import { NARRATION_MODEL, NarrationDigest } from "@/lib/narration"
+import { NarrationDigest } from "@/lib/narration"
 import { narrate } from "@/lib/narrate-server"
 
 /**
@@ -37,10 +37,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    const output = await narrate(digest)
-    return reply({ note: { ...output, mode: digest.mode, language: digest.language, model: NARRATION_MODEL } })
+    const { model, ...output } = await narrate(digest)
+    return reply({ note: { ...output, mode: digest.mode, language: digest.language, model } })
   } catch (error) {
-    console.error("[narrate]", error instanceof Error ? error.message : error)
     return reply({ error: "unavailable" }, 503)
   }
 }

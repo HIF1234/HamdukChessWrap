@@ -15,9 +15,7 @@ import { personalityOf } from "./personality"
  * Google Gemini Flash with the project's own key (GOOGLE_GENERATIVE_AI_API_KEY), which has a
  * free tier. Without that key, Claude Haiku through Vercel AI Gateway.
  */
-export const GEMINI_MODEL = "gemini-3.8-flash"
 export const GATEWAY_MODEL = "anthropic/claude-haiku-5.5"
-export const NARRATION_MODEL = process.env.GOOGLE_GENERATIVE_AI_API_KEY ? `google/${GEMINI_MODEL}` : GATEWAY_MODEL
 
 const short = (max: number) => z.string().trim().min(1).max(max)
 const count = z.number().int().min(0).max(1_000_000)

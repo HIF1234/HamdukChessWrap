@@ -58,7 +58,16 @@ describe("narration digest", () => {
 
 describe("narrate()", () => {
   it("returns the model's note when it matches the schema", async () => {
-    expect(await narrate(narrationDigest(lichess, "coach")!, mockModel(JSON.stringify(NOTE)))).toEqual(NOTE)
+    expect(await narrate(narrationDigest(lichess, "coach")!, mockModel(JSON.stringify(NOTE)))).toMatchObject(NOTE)
+  })
+
+  it("falls back to the next model when the first is busy", async () => {
+    const busy = new MockLanguageModelV4({ doGenerate: async () => { throw new Error("high demand") } })
+    const note = await narrate(narrationDigest(lichess, "coach")!, [
+      { id: "first", model: busy, timeoutMs: 1000 },
+      { id: "second", model: mockModel(JSON.stringify(NOTE)), timeoutMs: 1000 },
+    ])
+    expect(note).toMatchObject({ ...NOTE, model: "second" })
   })
 
   it("rejects output that breaks the schema (wrong number of lines, too long)", async () => {
