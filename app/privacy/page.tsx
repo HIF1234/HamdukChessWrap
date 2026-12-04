@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy Policy · Hamduk Chess Wrap"
 
 export default function PrivacyPolicy() {
   return (
-    <LegalPage title="Privacy Policy" updated="3 December 2026">
+    <LegalPage title="Privacy Policy" updated="4 December 2026">
       <section>
         <h2>The short version</h2>
         <p>
@@ -44,8 +44,8 @@ export default function PrivacyPolicy() {
           your device.
         </p>
         <p>
-          The &quot;Coach&apos;s take&quot; card is written by an AI model (Anthropic&apos;s Claude, through Vercel&apos;s AI
-          Gateway). To write it we send only the season&apos;s summary numbers: games, results, ratings, opening families,
+          The &quot;Coach&apos;s take&quot; card is written by an AI model, Google&apos;s Gemini. Google may use what we send it
+          to improve its services. That&apos;s why we send only the season&apos;s summary numbers: games, results, ratings, opening families,
           habits such as the share of games played at night, and the chess personality. We don&apos;t send any username
           (yours or your opponents&apos;), the moves of any game, or links. The note is saved with the wrap so the share link
           shows the same text.
