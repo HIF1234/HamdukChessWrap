@@ -58,6 +58,10 @@ export const CoachNoteSchema = z.object({
 })
 export type CoachNote = z.infer<typeof CoachNoteSchema>
 
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+/** "Sep" → "September", so the coach never writes "in Sep". */
+const fullMonth = (m: string) => MONTHS.find((full) => full.toLowerCase().startsWith(m.trim().toLowerCase().slice(0, 3))) ?? m
+
 const round1 = (n: number) => Math.round(n * 10) / 10
 
 /** Aggregates only. Opening names come from our own tables, never free text from a player. */
@@ -106,7 +110,7 @@ export function narrationDigest(
     })(),
     longestWinStreak: p.longestWinStreak,
     activeDays: p.activeDays ?? 0,
-    busiestMonth: busiest && busiest.games > 0 ? busiest.month : null,
+    busiestMonth: busiest && busiest.games > 0 ? fullMonth(busiest.month) : null,
     nightGamesShare: hourTotal ? round1((night / hourTotal) * 100) : 0,
     timeoutLossShare: losses >= 5 ? round1(((data.endings.losses.timeout ?? 0) / losses) * 100) : null,
     missedMatesInOne: data.coverage.hasPgn ? data.tacticalStats.missedMateInOneByUser : null,
