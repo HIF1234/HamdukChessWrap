@@ -1,11 +1,35 @@
 "use client"
 
-import type { ReactNode } from "react"
 import { motion, useReducedMotion } from "framer-motion"
 import { Download, ExternalLink, RotateCcw, Share2, BookOpen } from "lucide-react"
 import type { Card, CardTheme, SummaryModel } from "@/lib/cards"
 import { StretchNumber, fitSize } from "./stretch-number"
 import { cn } from "@/lib/utils"
+import { AskView, FinishItView, Verdict, YourMoveView } from "./interactive-cards"
+import { Decor, MotifContext, useMotif, type Motif } from "./decor"
+import { createContext, useContext, type ReactNode } from "react"
+
+const VerdictContext = createContext<ReactNode>(null)
+
+// One background pattern per card, so the story never looks the same twice in a row.
+const MOTIFS: Partial<Record<Card["id"], Motif>> = {
+  intro: "kente",
+  games: "rings",
+  "hamduk-rank": "kente",
+  sound: "bars",
+  "top-openings": "fan",
+  "top-opening": "rings",
+  rating: "bars",
+  when: "dots",
+  rival: "fan",
+  scalp: "rings",
+  streaks: "kente",
+  endings: "dots",
+  personality: "rings",
+  "coach-note": "dots",
+  "bot-twin": "fan",
+  outro: "kente",
+}
 
 export interface CardActions {
   onShare: () => void
@@ -15,6 +39,9 @@ export interface CardActions {
   /** "Share", or e.g. "Saving link…" while the wrap is being saved */
   shareLabel: string
   downloading?: boolean
+  /** Answers to the cards' questions and board puzzles, by card id */
+  answers?: Record<string, string>
+  onAnswer?: (cardId: string, answer: string) => void
 }
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US")
@@ -36,11 +63,17 @@ function Enter({ children, delay = 0, className }: { children: ReactNode; delay?
 }
 
 function Shell({ theme, children, footnote, className }: { theme: CardTheme; children: ReactNode; footnote?: string; className?: string }) {
+  const motif = useMotif()
+  const verdict = useContext(VerdictContext)
   return (
     <div
-      className={cn("relative flex h-full w-full flex-col overflow-hidden px-6 pb-8 pt-24", className)}
+      className={cn("relative isolate flex h-full w-full flex-col overflow-hidden px-6 pb-8 pt-24", className)}
       style={{ background: theme.bg, color: theme.fg }}
     >
+      <div className="absolute inset-0 -z-10">
+        <Decor motif={motif} theme={theme} />
+      </div>
+      {verdict}
       {children}
       {footnote && <p className="mt-auto pt-4 text-sm opacity-80">{footnote}</p>}
     </div>
@@ -179,9 +212,30 @@ export function SummaryCardFace({ summary, compact }: { summary: SummaryModel; c
   )
 }
 
+/** Cards that wait for the player: a question, or a board puzzle. */
+export function isInteractive(card: Card): boolean {
+  return Boolean(card.ask) || card.id === "your-move" || card.id === "finish-it"
+}
+
 export function CardView({ card, actions }: { card: Card; actions: CardActions }) {
+  const answer = actions.answers?.[card.id]
+  const answerWith = (value: string) => actions.onAnswer?.(card.id, value)
+  if (card.ask && answer === undefined) return <AskView card={card as Card & { ask: NonNullable<Card["ask"]> }} onAnswer={answerWith} />
+  const verdict = card.ask && answer !== undefined ? <Verdict right={answer === card.ask.answer} guess={answer} theme={card.theme} /> : null
+  return (
+    <MotifContext.Provider value={MOTIFS[card.id]}>
+      <VerdictContext.Provider value={verdict}>{CardBody({ card, actions, answer, answerWith })}</VerdictContext.Provider>
+    </MotifContext.Provider>
+  )
+}
+
+function CardBody({ card, actions, answer, answerWith }: { card: Card; actions: CardActions; answer?: string; answerWith: (v: string) => void }) {
   const t = card.theme
   switch (card.id) {
+    case "your-move":
+      return <YourMoveView card={card} answer={answer} onAnswer={answerWith} />
+    case "finish-it":
+      return <FinishItView card={card} answer={answer} onAnswer={answerWith} />
     case "intro":
       return (
         <Shell theme={t} className="justify-center">

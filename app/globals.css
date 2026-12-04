@@ -150,3 +150,15 @@
     break-after: avoid;
   }
 }
+
+/* Story card background art (components/wrap/decor.tsx). Still for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .wrap-spin-slow { animation: wrap-spin 60s linear infinite; }
+  .wrap-sway { animation: wrap-sway 9s ease-in-out infinite alternate; }
+  .wrap-eq { animation: wrap-eq 2.4s ease-in-out infinite alternate; }
+  .wrap-slide { animation: wrap-slide 18s linear infinite; }
+}
+@keyframes wrap-spin { to { rotate: 360deg; } }
+@keyframes wrap-sway { from { translate: 0 0; } to { translate: -14px 10px; } }
+@keyframes wrap-eq { from { scale: 1 0.55; } to { scale: 1 1; } }
+@keyframes wrap-slide { to { background-position: 140px 0; } }

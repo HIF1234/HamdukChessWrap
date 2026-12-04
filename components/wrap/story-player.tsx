@@ -10,7 +10,7 @@ import { buildCards, summaryModel } from "@/lib/cards"
 import { renderSummaryPng, summaryFileName, downloadBlob } from "@/lib/summary-image"
 import { shareWrap } from "@/lib/share"
 import { track, hamdukPlacement } from "@/lib/analytics"
-import { CardView, type CardActions } from "./card-views"
+import { CardView, isInteractive, type CardActions } from "./card-views"
 
 const CARD_MS = 6500
 const REDUCED_MOTION_CARD_MS = 12000 // plan §6: slower auto-advance with reduced motion
@@ -80,8 +80,12 @@ export function StoryPlayer({ data, shareId, shareState, onClose, onOpenReview }
     shownId.current = card.id
   }, [card.id])
   const isLast = index >= cards.length - 1
+  // Questions and board puzzles wait for an answer; then the story carries on from the start
+  // of that card's timer, so there's time to read the reveal.
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const waiting = isInteractive(card) && answers[card.id] === undefined
   // The summary and the outro have buttons to use: don't move on underneath the reader.
-  const autoAdvance = !isLast && card.id !== "summary"
+  const autoAdvance = !isLast && card.id !== "summary" && !waiting
   const running = !paused && !held && autoAdvance
 
   const go = useCallback(
@@ -182,6 +186,12 @@ export function StoryPlayer({ data, shareId, shareState, onClose, onOpenReview }
   }, [data])
 
   const actions: CardActions = {
+    answers,
+    onAnswer: (cardId, answer) => {
+      setAnswers((a) => (a[cardId] === undefined ? { ...a, [cardId]: answer } : a))
+      setProgress(0)
+      track("wrap_card_answered", { card: cardId, demo })
+    },
     shareLabel: shareState === "saving" && !data.isDemo ? "Saving link…" : "Share",
     downloading,
     onDownload: async () => {

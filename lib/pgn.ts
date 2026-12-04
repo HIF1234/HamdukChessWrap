@@ -1,5 +1,5 @@
 import { Chess, type Move } from "chess.js"
-import type { ChessGame, EndMethod, TacticalStats } from "./types"
+import type { ChessGame, EndMethod, PlayQuiz, TacticalStats } from "./types"
 
 /**
  * One chess.js pass per game. Every move count, first-move line and tactical
@@ -104,6 +104,38 @@ export interface PgnPassResult {
   firstMoves: Map<string, string>
   /** Standard games whose PGN parsed. Denominator for per-game tactical rates. */
   gamesParsed: number
+  quiz: PlayQuiz
+}
+
+// "What do you play here?": positions with the player to move between move 4 and move 10.
+const HABIT_FROM_PLY = 6
+const HABIT_TO_PLY = 20
+const HABIT_MIN_TIMES = 3
+
+const positionKey = (fen: string) => fen.split(" ").slice(0, 4).join(" ")
+
+type HabitTally = { fen: string; ply: number; times: number; moves: Map<string, { san: string; from: string; to: string; count: number }> }
+
+function pickHabit(tally: Map<string, HabitTally>, color: "white" | "black"): PlayQuiz["habit"] {
+  let best: HabitTally | null = null
+  let bestScore = 0
+  for (const t of tally.values()) {
+    if (t.times < HABIT_MIN_TIMES) continue
+    // Often reached, and the deeper the more personal it is.
+    const score = t.times * Math.sqrt(t.ply)
+    if (score > bestScore) {
+      best = t
+      bestScore = score
+    }
+  }
+  if (!best) return undefined
+  return {
+    fen: best.fen,
+    times: best.times,
+    moveNumber: Math.floor(best.ply / 2) + 1,
+    color,
+    moves: [...best.moves.values()].sort((a, b) => b.count - a.count).slice(0, 4),
+  }
 }
 
 export function isStandard(game: ChessGame): boolean {
@@ -129,6 +161,8 @@ export function runPgnPass(games: ChessGame[], onProgress?: (done: number, total
   let pawnStructureGames = 0
   let gamesParsed = 0
   let mateScanned = 0
+  const habits = { white: new Map<string, HabitTally>(), black: new Map<string, HabitTally>() }
+  let finisher: PlayQuiz["finisher"]
   // Index of the first game whose positions get the missed-mate scan.
   let scanFrom = 0
   {
@@ -196,6 +230,17 @@ export function runPgnPass(games: ChessGame[], onProgress?: (done: number, total
       const move = history[i]
       const movedByUser = (i % 2 === 0) === userIsWhite
 
+      if (movedByUser && i >= HABIT_FROM_PLY && i < HABIT_TO_PLY) {
+        const tally = habits[game.userColor]
+        const key = positionKey(move.before)
+        const t = tally.get(key) ?? { fen: move.before, ply: i, times: 0, moves: new Map() }
+        t.times++
+        const m = t.moves.get(move.san) ?? { san: move.san, from: move.from, to: move.to, count: 0 }
+        m.count++
+        t.moves.set(move.san, m)
+        tally.set(key, t)
+      }
+
       if (scanMates && !move.san.endsWith("#") && hasMateInOne(move.before)) {
         if (movedByUser) tactical.missedMateInOneByUser++
         else tactical.missedMateInOneByOpponent++
@@ -228,6 +273,25 @@ export function runPgnPass(games: ChessGame[], onProgress?: (done: number, total
       if (!tactical.fastestCheckmate || moves < tactical.fastestCheckmate.moves) {
         tactical.fastestCheckmate = { moves, gameId: game.id }
       }
+      // Games are oldest first, so later ones replace earlier ones: the most recent mate wins,
+      // unless it has several mating moves and an earlier one had a single clear answer.
+      const last = history[history.length - 1]
+      probe.load(last.before)
+      const answers = probe
+        .moves({ verbose: true })
+        .filter((m) => m.san.endsWith("#"))
+        .map((m) => m.from + m.to)
+      const clear = new Set(answers).size <= 2
+      if (clear || !finisher || finisher.answers.length > 2) finisher = {
+        fen: last.before,
+        color: game.userColor,
+        answers: [...new Set(answers)],
+        played: last.san,
+        opponent: game.userColor === "white" ? game.black : game.white,
+        date: game.date.toISOString(),
+        moveNumber: Math.floor((history.length - 1) / 2) + 1,
+        url: game.gameUrl,
+      }
     }
   }
 
@@ -238,5 +302,10 @@ export function runPgnPass(games: ChessGame[], onProgress?: (done: number, total
   tactical.missedMateGamesChecked = mateScanned
   onProgress?.(games.length, games.length)
 
-  return { games: out, tactical, openingLines, firstMoves, gamesParsed }
+  // The habit position comes from the colour they reached their most-repeated spot with.
+  const asWhite = pickHabit(habits.white, "white")
+  const asBlack = pickHabit(habits.black, "black")
+  const habit = !asWhite ? asBlack : !asBlack ? asWhite : asWhite.times >= asBlack.times ? asWhite : asBlack
+
+  return { games: out, tactical, openingLines, firstMoves, gamesParsed, quiz: { habit, finisher } }
 }

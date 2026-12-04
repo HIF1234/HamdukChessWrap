@@ -965,6 +965,7 @@ export function buildWrapData(
     openingsByColor,
     ecoSpread: calculateEcoSpread(openingGames),
     timeControlDetails: calculateTimeControlDetails(games),
+    quiz: pass.quiz,
   }
 }
 

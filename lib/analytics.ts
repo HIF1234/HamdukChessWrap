@@ -9,6 +9,7 @@ type Events = {
   review_opened: { demo: boolean }
   hamduk_cta_clicked: { placement: string }
   no_games_shown: { platform: string }
+  wrap_card_answered: { card: string; demo: boolean }
 }
 
 export function track<E extends keyof Events>(event: E, props: Events[E]) {

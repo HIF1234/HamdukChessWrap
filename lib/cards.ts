@@ -1,4 +1,4 @@
-import type { ChessWrapData, EndMethod, TimeControl } from "./types"
+import type { ChessWrapData, EndMethod, PlayQuiz, TimeControl } from "./types"
 import { WRAP_YEAR } from "./constants"
 import { mainRatingStats } from "./wrap-selectors"
 import { personalityOf } from "./personality"
@@ -33,6 +33,8 @@ interface Base {
   title: string // announced to screen readers
   theme: CardTheme
   footnote?: string
+  /** A question the player answers before the card reveals itself; the story waits for it. */
+  ask?: { question: string; options: string[]; answer: string }
 }
 
 export type Card = Base &
@@ -61,6 +63,8 @@ export type Card = Base &
     | { id: "streaks"; winStreak: number; dayStreak: number; headline: string; detail: string }
     | { id: "endings"; headline: string; detail: string; rows: { label: string; count: number }[] }
     | { id: "personality"; name: string; tagline: string; reason: string }
+    | { id: "your-move"; habit: NonNullable<PlayQuiz["habit"]>; headline: string }
+    | { id: "finish-it"; finisher: NonNullable<PlayQuiz["finisher"]>; headline: string }
     | { id: "coach-note"; headline: string; lines: string[] }
     | {
         id: "bot-twin"
@@ -181,6 +185,49 @@ export function summaryModel(data: ChessWrapData): SummaryModel {
   }
 }
 
+/** Stable shuffle, so the same wrap always shows its options in the same order. */
+function shuffled<T>(items: T[], seed: string): T[] {
+  let h = 2166136261
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
+  const out = [...items]
+  for (let i = out.length - 1; i > 0; i--) {
+    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0
+    const j = h % (i + 1)
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+/** Round to two significant figures so the wrong answers look like real guesses. */
+function roundNice(n: number): number {
+  if (n < 20) return Math.max(1, Math.round(n))
+  const mag = 10 ** (Math.floor(Math.log10(n)) - 1)
+  return Math.round(n / mag) * mag
+}
+
+export function gamesGuessOptions(total: number, seed: string): string[] {
+  const options = new Set<number>([total])
+  for (const f of [0.45, 1.7, 2.8, 0.25, 4]) {
+    if (options.size >= 4) break
+    const v = roundNice(total * f)
+    if (v !== total && v > 0) options.add(v)
+  }
+  let extra = total + 7
+  while (options.size < 4) options.add(extra++)
+  return shuffled([...options], seed).map((n) => fmt(n))
+}
+
+const FAMOUS_OPENINGS = ["Sicilian Defense", "Italian Game", "Queen's Gambit", "French Defense", "Caro-Kann Defense", "London System", "Ruy Lopez", "King's Indian Defense", "Scandinavian Defense", "English Opening"]
+
+export function openingGuessOptions(names: string[], seed: string): string[] {
+  const options = names.slice(0, 4)
+  for (const f of FAMOUS_OPENINGS) {
+    if (options.length >= 4) break
+    if (!options.includes(f)) options.push(f)
+  }
+  return shuffled(options, seed)
+}
+
 export function buildCards(data: ChessWrapData, narration: Narration = narrationOf(data)): Card[] {
   const roast = narration === "roast"
   const p = data.player
@@ -220,6 +267,14 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       title: "Games played",
       theme: THEMES.adire,
       games: p.totalGames,
+      ask:
+        p.totalGames >= 10
+          ? {
+              question: `How many games do you think you played in ${year}?`,
+              options: gamesGuessOptions(p.totalGames, `${p.username}-games`),
+              answer: fmt(p.totalGames),
+            }
+          : undefined,
       headline: roast
         ? `${fmt(p.totalGames)} games. Your chair deserves a medal.`
         : `You sat down for ${fmt(p.totalGames)} game${p.totalGames === 1 ? "" : "s"}.`,
@@ -266,6 +321,14 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       title: "Your top openings",
       theme: THEMES.naija,
       headline: "Your top openings",
+      ask: {
+        question: "Which opening did you play the most?",
+        options: openingGuessOptions(
+          families.map((o) => o.name),
+          `${p.username}-openings`,
+        ),
+        answer: families[0].name,
+      },
       rows: families.slice(0, 5).map((o) => ({ name: o.name, games: o.games, winRate: o.winRate })),
     })
   }
@@ -284,6 +347,18 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
         : data.topOpeningLine
           ? `${topFamily.name}, ${fmt(topFamily.games)} times. ${data.topOpeningLine} lives in your fingers.`
           : `${topFamily.name}, ${fmt(topFamily.games)} times.`,
+    })
+  }
+
+  // Interactive: the position they reach most often. What do they play?
+  const habit = data.quiz?.habit
+  if (habit && habit.times >= 3 && habit.moves.length > 0) {
+    cards.push({
+      id: "your-move",
+      title: "What do you play here?",
+      theme: THEMES.night,
+      habit,
+      headline: `You've been here ${fmt(habit.times)} times. What do you play?`,
     })
   }
 
@@ -380,6 +455,18 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
         ? `You beat a ${fmt(g.opponentRating)} in ${moves} moves.`
         : `You beat a ${fmt(g.opponentRating)}.`,
       footnote: sampleNote,
+    })
+  }
+
+  // Interactive: the position before their most recent clear checkmate.
+  const finisher = data.quiz?.finisher
+  if (finisher && finisher.answers.length > 0) {
+    cards.push({
+      id: "finish-it",
+      title: "Finish it",
+      theme: THEMES.night,
+      finisher,
+      headline: roast ? "You found this once. Can you find it again?" : "You checkmated someone from here. Find the move.",
     })
   }
 

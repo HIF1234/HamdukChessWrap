@@ -301,6 +301,8 @@ export interface ChessWrapDataV2Fields {
   /** Standard games per ECO volume (A flank, B semi-open, C open, D closed, E Indian). */
   ecoSpread?: Record<"A" | "B" | "C" | "D" | "E", number>
   timeControlDetails?: TimeControlDetail[]
+  /** Board puzzles for the interactive cards; missing on wraps made before them */
+  quiz?: PlayQuiz
   /** AI coach's note (plan §7.5), written from aggregate stats. Missing when the AI was unavailable. */
   coachNote?: { headline: string; lines: string[]; mode: "coach" | "roast"; language?: CoachLanguage; model: string }
 }
@@ -368,6 +370,31 @@ export interface ChessWrapData extends ChessWrapDataV1Fields, ChessWrapDataV2Fie
 }
 
 export type CoachLanguage = "english" | "pidgin"
+
+/** Board puzzles from the player's own games (interactive cards). */
+export interface PlayQuiz {
+  /** The position they reached most often with them to move, and what they played there. */
+  habit?: {
+    fen: string
+    times: number
+    moveNumber: number
+    color: "white" | "black"
+    /** Their moves here, most played first: SAN, from/to squares, how often */
+    moves: { san: string; from: string; to: string; count: number }[]
+  }
+  /** The position before their most recent checkmate: find the mate. */
+  finisher?: {
+    fen: string
+    color: "white" | "black"
+    /** Every mating move here, as from+to squares (e.g. "d1h5") */
+    answers: string[]
+    played: string
+    opponent: string
+    date: string
+    moveNumber: number
+    url?: string
+  }
+}
 
 export interface WrapConfig {
   username: string
