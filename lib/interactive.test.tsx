@@ -59,23 +59,24 @@ describe("interactive cards on the sample wrap", async () => {
 })
 
 describe("extras", async () => {
-  const { busiestDayPart } = await import("./cards")
+  const { dayPartOf } = await import("./cards")
   const demo = await loadDemoWrap()
 
-  it("finds the busiest part of the day", () => {
-    const hours = new Array(24).fill(0)
-    hours[22] = 10
-    hours[1] = 5
-    hours[9] = 12
-    expect(busiestDayPart(hours)).toBe("Night")
-    hours[10] = 10
-    expect(busiestDayPart(hours)).toBe("Morning")
+  it("answers the time-of-day question with the busiest hour's part of the day", () => {
+    expect(dayPartOf(18)).toMatch(/^Evening/) // the 6 pm case from a real player
+    expect(dayPartOf(22)).toMatch(/^Night/)
+    expect(dayPartOf(2)).toMatch(/^Night/)
+    expect(dayPartOf(9)).toMatch(/^Morning/)
+    expect(dayPartOf(13)).toMatch(/^Afternoon/)
+    const when = buildCards(demo).find((c) => c.id === "when")!
+    expect(when.ask!.answer).toBe(dayPartOf(demo.playHabits.mostActiveHour))
   })
 
   it("asks about time of day and the rival when there are real opponents to choose from", () => {
     const cards = buildCards(demo)
     const when = cards.find((c) => c.id === "when")!
-    expect(when.ask?.options).toEqual(["Morning", "Afternoon", "Evening", "Night"])
+    expect(when.ask?.options).toHaveLength(4)
+    expect(when.ask?.options).toContain(when.ask?.answer)
     const rival = cards.find((c) => c.id === "rival")!
     if (rival.ask) {
       expect(rival.ask.options).toHaveLength(4)
@@ -132,5 +133,15 @@ describe("shared links and the status video", async () => {
     expect(scenes[0].big).toBe(demo.player.username)
     expect(scenes.at(-1)!.url).toBe(true)
     expect(scenes.every((s) => s.big && !/undefined|NaN/.test(s.big + (s.line ?? "")))).toBe(true)
+  })
+})
+
+describe("coach on the rating card", async () => {
+  const demo = { ...(await loadDemoWrap()), isDemo: false }
+  it("shows the coach's rating line when the note has one, and nothing otherwise", () => {
+    const note = { headline: "h", lines: ["a", "b", "c"], rating: "Down a little, but you hit 1,522. 💪", mode: "coach" as const, model: "m" }
+    const rating = buildCards({ ...demo, coachNote: note }).find((c) => c.id === "rating")!
+    expect(renderToString(<CardView card={rating} actions={actions()} />)).toContain("you hit 1,522")
+    expect(buildCards(demo).find((c) => c.id === "rating")).not.toHaveProperty("coach", expect.any(String))
   })
 })

@@ -306,7 +306,7 @@ export interface ChessWrapDataV2Fields {
   /** Language the player chose for the story and the coach's note */
   language?: CoachLanguage
   /** AI coach's note (plan §7.5), written from aggregate stats. Missing when the AI was unavailable. */
-  coachNote?: { headline: string; lines: string[]; mode: "coach" | "roast"; language?: CoachLanguage; model: string }
+  coachNote?: { headline: string; lines: string[]; rating?: string; mode: "coach" | "roast"; language?: CoachLanguage; model: string }
 }
 
 export interface DataCoverage {

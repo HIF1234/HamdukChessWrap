@@ -54,6 +54,7 @@ export type NarrationDigest = z.infer<typeof NarrationDigest>
 export const CoachNoteSchema = z.object({
   headline: short(90).describe("One punchy line, under 12 words"),
   lines: z.array(short(170)).length(3).describe("Three short sentences, each built on a number from the stats"),
+  rating: z.string().trim().max(170).describe("One sentence for the rating card, or an empty string when rating is null"),
 })
 export type CoachNote = z.infer<typeof CoachNoteSchema>
 
@@ -124,9 +125,11 @@ export const NARRATION_INSTRUCTIONS = `You write the "Coach's take" card in Hamd
 You receive one JSON object of the player's season statistics. Write:
 - headline: one punchy line, under 12 words.
 - lines: exactly three short sentences (under 30 words each). Each one must be built on a specific number from the stats.
+- rating: one sentence (under 28 words) for the rating-journey card, about rating.start → rating.end (peak rating.peak) in mainTimeControl. If it went up, celebrate it. If it went down, be kind and honest: dips happen while you learn, point to the peak as proof of what they can do, and give one small thing to try. If rating is null, return an empty string.
 
 Voice:
-- Warm, direct and specific, like a good club coach who has studied their games.
+- Warm, direct and specific, like a good club coach who has studied their games and is genuinely proud of them. Make it feel personal and fun enough to screenshot and send to friends.
+- Use emojis the way a friend texts: one in the headline and at most one at the end of each line or the rating sentence. Pick ones that fit the moment, like ♟️ 🔥 👑 ⏰ 💪 🧠 🎯 🌙 📈 🚀. Never two in a row, never faces that mock.
 - Address the player as "you". You don't know their name or gender; never guess either.
 - Line 1: the standout of their year. Line 2: one honest pattern (a strength or a habit). Line 3: one concrete, doable goal for next year.
 

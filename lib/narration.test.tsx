@@ -24,6 +24,7 @@ const demo = reviveWrap(JSON.parse(readFileSync(path.join(__dirname, "demo", "de
 const NOTE = {
   headline: "Your blitz climbed all year",
   lines: ["You played 522 games.", "Your Sicilian scored 58%.", "Next year: fewer losses on time."],
+  rating: "From 1,412 to 1,510, and you touched 1,522. 📈",
 }
 
 const mockModel = (text: string) =>
@@ -116,13 +117,13 @@ describe("coach's take in the Wrap and the Review", () => {
   it("adds a labelled card after the personality card, only when there's a note", () => {
     const ids = buildCards(withNote).map((c) => c.id)
     expect(ids.indexOf("coach-note")).toBe(ids.indexOf("personality") + 1)
-    expect(buildCards(withNote).find((c) => c.id === "coach-note")?.footnote).toMatch(/AI/)
+    expect(buildCards(withNote).find((c) => c.id === "coach-note")?.footnote).toBeUndefined() // the privacy policy covers it
     expect(buildCards(lichess).map((c) => c.id)).not.toContain("coach-note")
   })
 
   it("opens the Coach's plan chapter", () => {
     const html = renderToString(<YearReview data={withNote} shareId={null} onBack={() => {}} />)
     expect(html).toContain(NOTE.headline)
-    expect(html).toContain("written by AI from your numbers")
+    expect(html).not.toContain("written by AI")
   })
 })

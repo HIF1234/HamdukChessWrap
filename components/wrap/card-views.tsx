@@ -72,7 +72,7 @@ function Shell({ theme, children, footnote, className }: { theme: CardTheme; chi
   const verdict = useContext(VerdictContext)
   return (
     <div
-      className={cn("relative isolate flex h-full w-full flex-col overflow-hidden px-6 pb-8 pt-24", className)}
+      className={cn("relative isolate flex h-full w-full flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-6 pb-8 pt-24 [scrollbar-width:none]", className?.replace(/\bjustify-center\b/, "justify-center-safe"))}
       style={{ background: theme.bg, color: theme.fg }}
     >
       <div className="absolute inset-0 -z-10">
@@ -82,6 +82,22 @@ function Shell({ theme, children, footnote, className }: { theme: CardTheme; chi
       {children}
       {footnote && <p className="mt-auto pt-4 text-sm opacity-80">{footnote}</p>}
     </div>
+  )
+}
+
+/** The coach speaking: the Hamduk logo as their avatar, words in a chat bubble. */
+function CoachBubble({ children, theme, delay = 0 }: { children: ReactNode; theme: CardTheme; delay?: number }) {
+  return (
+    <Enter delay={delay} className="flex items-start gap-3">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/hamduk-logo.png" alt="" width={36} height={36} className="mt-1 size-9 shrink-0 rounded-full ring-2 ring-white/40" />
+      <p
+        className="rounded-2xl rounded-tl-md px-4 py-3 text-lg leading-snug shadow-sm"
+        style={{ background: `${theme.fg}1A`, backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}
+      >
+        {children}
+      </p>
+    </Enter>
   )
 }
 
@@ -369,6 +385,13 @@ function CardBody({ card, actions, answer, answerWith }: { card: Card; actions: 
             <Headline className="mt-4">{card.headline}</Headline>
             <p className="mt-2 text-xl">{card.detail}</p>
           </Enter>
+          {card.coach && (
+            <div className="mt-6">
+              <CoachBubble theme={t} delay={0.8}>
+                {card.coach}
+              </CoachBubble>
+            </div>
+          )}
         </Shell>
       )
 
@@ -493,19 +516,20 @@ function CardBody({ card, actions, answer, answerWith }: { card: Card; actions: 
 
     case "coach-note":
       return (
-        <Shell theme={t} footnote={card.footnote}>
-          <p className="text-lg font-bold" style={{ color: t.accent }}>
-            Coach&apos;s take
+        <Shell theme={t}>
+          <p className="text-base font-bold uppercase tracking-[0.2em]" style={{ color: t.accent }}>
+            {card.pidgin ? "Wetin Coach talk" : "Coach's take"}
           </p>
-          <Headline className="mt-2">{card.headline}</Headline>
-          <div className="mt-8 space-y-4">
+          <Enter>
+            <h2 className="font-display mt-2 text-[2rem] font-extrabold leading-[1.05] text-balance" style={{ fontStretch: "110%" }}>
+              {card.headline}
+            </h2>
+          </Enter>
+          <div className="mt-7 space-y-3">
             {card.lines.map((line, i) => (
-              <Enter key={i} delay={0.2 + i * 0.25} className="flex gap-3 text-lg leading-snug">
-                <span aria-hidden="true" className="font-display font-extrabold" style={{ color: t.accent }}>
-                  {i + 1}
-                </span>
-                <p>{line}</p>
-              </Enter>
+              <CoachBubble key={i} theme={t} delay={0.5 + i * 0.6}>
+                {line}
+              </CoachBubble>
             ))}
           </div>
         </Shell>

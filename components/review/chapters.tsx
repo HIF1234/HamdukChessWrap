@@ -399,7 +399,7 @@ function Coach({ data }: { data: ChessWrapData }) {
               <li key={line}>{line}</li>
             ))}
           </ol>
-          <figcaption className="mt-4 text-sm text-white/85">Coach&apos;s take, written by AI from your numbers.</figcaption>
+          <figcaption className="mt-4 text-sm text-white/85">Coach&apos;s take</figcaption>
         </figure>
       )}
       <p className="text-lg">

@@ -58,6 +58,8 @@ export type Card = Base &
         peakDate: string
         headline: string
         detail: string
+        /** The AI coach's line about the rating, when it arrived */
+        coach?: string
         /** Up to 60 evenly spaced ratings for the sparkline */
         points: number[]
       }
@@ -233,12 +235,10 @@ export function openingGuessOptions(names: string[], seed: string): string[] {
 }
 
 /** The time of day with the most games, in the player's local time. */
-export const DAY_PARTS = ["Morning", "Afternoon", "Evening", "Night"] as const
-export function busiestDayPart(hours: number[]): (typeof DAY_PARTS)[number] {
-  const part = (h: number) => (h >= 5 && h < 12 ? 0 : h >= 12 && h < 17 ? 1 : h >= 17 && h < 20 ? 2 : 3)
-  const totals = [0, 0, 0, 0]
-  hours.forEach((n, h) => (totals[part(h)] += n))
-  return DAY_PARTS[totals.indexOf(Math.max(...totals))]
+export const DAY_PARTS = ["Morning (5 am–noon)", "Afternoon (noon–5 pm)", "Evening (5–8 pm)", "Night (8 pm–5 am)"] as const
+/** The part of the day holding the player's busiest hour, the same hour the card names as their peak. */
+export function dayPartOf(hour: number): (typeof DAY_PARTS)[number] {
+  return DAY_PARTS[hour >= 5 && hour < 12 ? 0 : hour >= 12 && hour < 17 ? 1 : hour >= 17 && hour < 20 ? 2 : 3]
 }
 
 /** Real opponents from the wrap to sit beside the rival as wrong answers. */
@@ -444,6 +444,7 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
         60,
       ),
       headline: say(`${fmt(main.start)} → ${fmt(main.end)} in ${tc}.`, `${fmt(main.start)} → ${fmt(main.end)} for ${tc}.`),
+      coach: !data.isDemo && data.coachNote?.rating ? data.coachNote.rating : undefined,
       detail:
         roast && delta < 0
           ? say(
@@ -461,7 +462,9 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
     const weekend = h.weekendGames / sampleGames
     const hours = new Array(24).fill(0)
     for (const x of h.hourlyDistribution) hours[x.hour] = x.games
-    const headline =
+    // Always name the busiest hour: it's the answer to the card's question.
+    const peak = say(`Your busiest hour: ${hourLabel(h.mostActiveHour)}.`, `Your busiest hour: ${hourLabel(h.mostActiveHour)}.`)
+    const flavour =
       night >= 0.4
         ? roast
           ? say(`${Math.round(night * 100)}% of your games started after 8 pm. Sleep is also a skill.`, `${Math.round(night * 100)}% of your games start after 8 pm. Sleep sef na skill.`)
@@ -471,7 +474,9 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
               `Weekend warrior: ${Math.round(weekend * 100)}% of your games were on Saturdays and Sundays.`,
               `Weekend warrior: ${Math.round(weekend * 100)}% of your games na Saturday and Sunday.`,
             )
-          : say(`Your favourite time: around ${hourLabel(h.mostActiveHour)} on ${h.mostActiveDay}s.`, `Your best time: around ${hourLabel(h.mostActiveHour)} on ${h.mostActiveDay}s.`)
+          : null
+    const headline =
+      flavour ? `${peak} ${flavour}` : say(`Your favourite time: around ${hourLabel(h.mostActiveHour)} on ${h.mostActiveDay}s.`, `Your best time: around ${hourLabel(h.mostActiveHour)} on ${h.mostActiveDay}s.`)
     cards.push({
       id: "when",
       title: "When you play",
@@ -480,7 +485,7 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       ask: {
         question: ask("When do you play the most?", "When you dey play pass?", `When does ${u} play the most?`, `When ${u} dey play pass?`),
         options: [...DAY_PARTS],
-        answer: busiestDayPart(hours),
+        answer: dayPartOf(h.mostActiveHour),
       },
       hours,
       days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day) => ({
@@ -645,7 +650,6 @@ export function buildCards(data: ChessWrapData, narration: Narration = narration
       theme: THEMES.zobo,
       headline: data.coachNote.headline,
       lines: data.coachNote.lines.slice(0, 3),
-      footnote: "Written by AI from your numbers",
     })
   }
 

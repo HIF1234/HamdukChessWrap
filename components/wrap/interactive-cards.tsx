@@ -29,7 +29,7 @@ function Pop({ children, delay = 0, className }: { children: ReactNode; delay?: 
 export function AskView({ card, onAnswer }: { card: Card & { ask: NonNullable<Card["ask"]> }; onAnswer: (choice: string) => void }) {
   const t = card.theme
   return (
-    <div className="relative isolate flex h-full w-full flex-col justify-center overflow-hidden px-6 pb-10 pt-24" style={{ background: t.bg, color: t.fg }}>
+    <div className="relative isolate flex h-full w-full flex-col justify-center-safe overflow-y-auto overflow-x-hidden overscroll-contain px-6 pb-10 pt-24 [scrollbar-width:none]" style={{ background: t.bg, color: t.fg }}>
       <div className="absolute inset-0 -z-10">
         <Decor motif="dots" theme={t} />
       </div>
@@ -88,7 +88,7 @@ export function Verdict({ right, guess, answer, theme, pidgin, friend }: { right
 
 function Frame({ theme, kicker, children }: { theme: CardTheme; kicker: string; children: ReactNode }) {
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden px-5 pb-8 pt-20" style={{ background: theme.bg, color: theme.fg }}>
+    <div className="relative isolate flex h-full w-full flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-5 pb-10 pt-20 [scrollbar-width:none]" style={{ background: theme.bg, color: theme.fg }}>
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full opacity-30 blur-3xl" style={{ background: theme.accent }} />
       <p className="relative text-base font-bold uppercase tracking-[0.2em]" style={{ color: theme.accent }}>
         {kicker}
@@ -113,7 +113,7 @@ export function YourMoveView({ card, answer, onAnswer }: { card: Extract<Card, {
           ? `Move ${h.moveNumber}, ${card.friend ? "dem" : "you"} be ${h.color}. ${answer ? "" : "Tap piece, then tap square."}`
           : `Move ${h.moveNumber}, ${card.friend ? "they're" : "you're"} ${h.color}. ${answer ? "" : "Tap a piece, then a square."}`}
       </p>
-      <div className="relative mx-auto mt-4 w-full max-w-[22rem]">
+      <div className="relative mx-auto mt-4 w-full max-w-[min(22rem,46dvh)] shrink-0">
         <Board fen={answer ? played(h.fen, top.from + top.to) : h.fen} orientation={h.color} onMove={(m) => onAnswer(m.san)} disabled={Boolean(answer)} marks={marks} />
       </div>
       {answer && (
@@ -194,7 +194,7 @@ export function FinishItView({ card, answer, onAnswer }: { card: Extract<Card, {
           ? `Against ${f.opponent}, ${date}. ${card.friend ? "Dem" : "You"} be ${f.color}. Mate in one.`
           : `Against ${f.opponent}, ${date}. ${card.friend ? "They're" : "You're"} ${f.color}. Mate in one.`}
       </p>
-      <div className="relative mx-auto mt-4 w-full max-w-[22rem]">
+      <div className="relative mx-auto mt-4 w-full max-w-[min(22rem,46dvh)] shrink-0">
         <Board
           fen={done ? endFen : f.fen}
           orientation={f.color}
